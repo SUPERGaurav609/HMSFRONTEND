@@ -103,7 +103,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           diagnosticItems.push({ name: 'User Management', path: '/admin/users', icon: MdPeople });
         }
         // diagnosticItems.push({ name: 'HR & Payroll', path: '/admin/hr', icon: MdPeople });
-        diagnosticItems.push({ name: 'HR Management', path: '/admin/hr', icon: MdPeople });
+        // diagnosticItems.push({ name: 'HR Management', path: '/admin/hr', icon: MdPeople });
         diagnosticItems.push({ name: 'Reports & Audit', path: '/admin/reports', icon: MdBarChart });
         diagnosticItems.push({ name: 'Quota Inquiries', path: '/admin/quota-requests', icon: MdAssignment });
         if (perms.canManageSettings !== false) {
