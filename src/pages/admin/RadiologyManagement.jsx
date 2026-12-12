@@ -19,6 +19,9 @@ const RadiologyManagement = () => {
   const [modalityFilter, setModalityFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [completeOrder, setCompleteOrder] = useState(null);
+  const [completeForm, setCompleteForm] = useState({ findings: '', impression: '' });
+  const [completing, setCompleting] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
@@ -65,19 +68,46 @@ const RadiologyManagement = () => {
 
   const handleStatusUpdate = async (id, status) => {
     try {
-      const payload = { status };
-      if (status === 'Completed') {
-        payload.impression = window.prompt('Enter diagnostic impression:')?.trim();
-        if (!payload.impression) {
-          toast.error('Diagnostic impression is required before completion.');
-          return;
-        }
-      }
-      await radiologyService.updateOrder(id, payload);
+      await radiologyService.updateOrder(id, { status });
       toast.success(`Order marked as ${status}.`);
       fetchData();
     } catch (err) {
-      toast.error('Failed to update order.');
+      toast.error(err.response?.data?.message || 'Failed to update order.');
+    }
+  };
+
+  const handleOpenCompleteModal = (order) => {
+    setCompleteOrder(order);
+    setCompleteForm({
+      findings: order.findings || '',
+      impression: order.impression || ''
+    });
+  };
+
+  const handleCompleteSubmit = async (e) => {
+    e.preventDefault();
+    if (!completeOrder) return;
+    const impression = completeForm.impression.trim();
+    const findings = completeForm.findings.trim();
+    if (!impression) {
+      toast.error('Diagnostic impression is required before completion.');
+      return;
+    }
+    try {
+      setCompleting(true);
+      await radiologyService.updateOrder(completeOrder._id, {
+        status: 'Completed',
+        findings,
+        impression
+      });
+      toast.success('Order marked as Completed.');
+      setCompleteOrder(null);
+      setCompleteForm({ findings: '', impression: '' });
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to complete order.');
+    } finally {
+      setCompleting(false);
     }
   };
 
@@ -109,7 +139,7 @@ const RadiologyManagement = () => {
             </button>
           )}
           {o.status === 'In Progress' && (
-            <button className="btn btn-sm btn-info" onClick={() => handleStatusUpdate(o._id, 'Completed')}>
+            <button className="btn btn-sm btn-info" onClick={() => handleOpenCompleteModal(o)}>
               Complete
             </button>
           )}
@@ -208,6 +238,52 @@ const RadiologyManagement = () => {
           <div className="d-flex justify-content-end gap-2 mt-4">
             <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
             <button type="submit" className="btn-primary-custom">Create Order</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={!!completeOrder}
+        onClose={() => setCompleteOrder(null)}
+        title={`Complete Imaging Scan • ${completeOrder?.orderNumber || ''}`}
+        maxWidth="540px"
+      >
+        <form onSubmit={handleCompleteSubmit}>
+          <div className="mb-3 p-2.5 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.82rem' }}>
+            <div><strong>Patient:</strong> {completeOrder?.patient?.name || 'Patient'}</div>
+            <div><strong>Scan:</strong> {completeOrder?.modality} — {completeOrder?.bodyPart}</div>
+          </div>
+
+          <div className="mb-3">
+            <label className="form-label-custom">Diagnostic Impression *</label>
+            <textarea
+              required
+              rows={3}
+              placeholder="e.g. Normal chest study, lungs clear, no acute abnormality."
+              className="form-control-custom"
+              value={completeForm.impression}
+              onChange={(e) => setCompleteForm({ ...completeForm, impression: e.target.value })}
+            />
+          </div>
+
+          <div className="mb-3">
+            <label className="form-label-custom">Clinical Findings (Optional)</label>
+            <textarea
+              rows={2}
+              placeholder="Detailed scan observations..."
+              className="form-control-custom"
+              value={completeForm.findings}
+              onChange={(e) => setCompleteForm({ ...completeForm, findings: e.target.value })}
+            />
+          </div>
+
+          <div className="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" onClick={() => setCompleteOrder(null)} className="btn-secondary-custom">
+              Cancel
+            </button>
+            <button type="submit" disabled={completing} className="btn-primary-custom">
+              {completing ? 'Saving...' : 'Complete Scan'}
+            </button>
           </div>
         </form>
       </Modal>
