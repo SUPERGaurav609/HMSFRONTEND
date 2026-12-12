@@ -824,6 +824,38 @@ const SuperAdminAdminManagement = () => {
                   <span>Can Add Patients</span>
                 </label>
               </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageAppointments}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageAppointments: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Manage Appointments</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageSettings}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageSettings: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Manage Settings</span>
+                </label>
+              </div>
             </div>
           </div>
 
@@ -1082,6 +1114,38 @@ const SuperAdminAdminManagement = () => {
                     }
                   />
                   <span>Can Add Patients</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageAppointments}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageAppointments: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Manage Appointments</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageSettings}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageSettings: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Manage Settings</span>
                 </label>
               </div>
             </div>

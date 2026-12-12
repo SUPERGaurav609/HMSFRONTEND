@@ -241,18 +241,20 @@ const Topbar = ({ toggleMobile }) => {
                     >
                       <IoPersonOutline size={16} color="var(--primary-green, #059669)" /> Admin Profile & Security
                     </button>
-                    <button
-                      onClick={() => {
-                        setShowProfileMenu(false);
-                        navigate('/admin/settings');
-                      }}
-                      className="btn btn-sm w-100 text-start d-flex align-items-center gap-2 px-2.5 py-2 rounded border-0"
-                      style={{ fontSize: '0.82rem', color: '#1E293B', fontWeight: 550, transition: 'background-color 0.15s ease' }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F1F5F9')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                    >
-                      <IoSettingsOutline size={16} color="#64748B" /> Hospital Settings
-                    </button>
+                    {user?.permissions?.canManageSettings !== false && (
+                      <button
+                        onClick={() => {
+                          setShowProfileMenu(false);
+                          navigate('/admin/settings');
+                        }}
+                        className="btn btn-sm w-100 text-start d-flex align-items-center gap-2 px-2.5 py-2 rounded border-0"
+                        style={{ fontSize: '0.82rem', color: '#1E293B', fontWeight: 550, transition: 'background-color 0.15s ease' }}
+                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F1F5F9')}
+                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                      >
+                        <IoSettingsOutline size={16} color="#64748B" /> Hospital Settings
+                      </button>
+                    )}
                   </>
                 )}
 

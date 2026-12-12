@@ -137,10 +137,41 @@ function App() {
         }
       >
         <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="users" element={<UserManagement />} />
-        <Route path="doctors" element={<DoctorManagement />} />
-        <Route path="departments" element={<DepartmentManagement />} />
-        <Route path="beds" element={<BedManagement />} />
+        <Route
+          path="users"
+          element={
+            <ProtectedRoute
+              allowedRoles={['admin']}
+              requiredPermission={['canManageDoctors', 'canManageStaffs', 'canManagePatients']}
+            >
+              <UserManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="doctors"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageDoctors">
+              <DoctorManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="departments"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageDepartments">
+              <DepartmentManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="beds"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageBeds">
+              <BedManagement />
+            </ProtectedRoute>
+          }
+        />
         <Route path="emergency" element={<EmergencyManagement />} />
         <Route path="radiology" element={<RadiologyManagement />} />
         <Route path="ot" element={<OTManagement />} />
@@ -153,14 +184,56 @@ function App() {
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="hr" element={<HRManagement />} />
         <Route path="notifications" element={<NotificationManagement />} />
-        <Route path="patients" element={<PatientManagement />} />
-        <Route path="appointments" element={<AppointmentManagement />} />
-        <Route path="opd" element={<AppointmentManagement />} />
-        <Route path="ipd" element={<BedManagement />} />
-        <Route path="laboratory" element={<LabManagement />} />
+        <Route
+          path="patients"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManagePatients">
+              <PatientManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="appointments"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageAppointments">
+              <AppointmentManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="opd"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageAppointments">
+              <AppointmentManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="ipd"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageBeds">
+              <BedManagement />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="laboratory"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageLabs">
+              <LabManagement />
+            </ProtectedRoute>
+          }
+        />
         <Route path="reports" element={<ReportsSettings />} />
         <Route path="quota-requests" element={<AdminQuotaTrackingPage />} />
-        <Route path="settings" element={<HospitalSettings />} />
+        <Route
+          path="settings"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageSettings">
+              <HospitalSettings />
+            </ProtectedRoute>
+          }
+        />
         <Route path="profile" element={<AdminProfilePage />} />
       </Route>
 

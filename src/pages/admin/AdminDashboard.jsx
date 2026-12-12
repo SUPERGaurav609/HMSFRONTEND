@@ -29,9 +29,18 @@ import {
 } from 'react-icons/io5';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 
 const AdminDashboard = () => {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const perms = user?.permissions || {};
+  const canManageDoctors = perms.canManageDoctors !== false;
+  const canManageStaffs = perms.canManageStaffs !== false;
+  const canManagePatients = perms.canManagePatients !== false;
+  const canManageLabs = perms.canManageLabs !== false;
+  const canManageAppointments = perms.canManageAppointments !== false;
+  const canManageSettings = perms.canManageSettings !== false;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -92,86 +101,106 @@ const AdminDashboard = () => {
         subtitle="Real-time clinical operations, patient intake analytics, bed capacity, and department performance"
         actionButton={
           <div className="d-flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setIsWalkInModalOpen(true)}
-              className="btn btn-primary-custom d-flex align-items-center gap-1.5"
-              style={{ fontWeight: 700 }}
-            >
-              <IoFlashOutline size={17} /> Book Walk-in OPD
-            </button>
-            <Link to="/admin/doctors" className="btn-secondary-custom">
-              <MdLocalHospital size={16} /> Manage Doctors
-            </Link>
-            <Link to="/admin/patients" className="btn-secondary-custom">
-              <MdPeople size={16} /> Patient Directory
-            </Link>
-            <Link to="/admin/appointments" className="btn-secondary-custom">
-              <MdEventNote size={16} /> All Appointments
-            </Link>
-            <Link to="/admin/settings" className="btn-light-custom">
-              <IoSettingsOutline size={16} /> Hospital Settings
-            </Link>
+            {canManageAppointments && (
+              <button
+                type="button"
+                onClick={() => setIsWalkInModalOpen(true)}
+                className="btn btn-primary-custom d-flex align-items-center gap-1.5"
+                style={{ fontWeight: 700 }}
+              >
+                <IoFlashOutline size={17} /> Book Walk-in OPD
+              </button>
+            )}
+            {canManageDoctors && (
+              <Link to="/admin/doctors" className="btn-secondary-custom">
+                <MdLocalHospital size={16} /> Manage Doctors
+              </Link>
+            )}
+            {canManagePatients && (
+              <Link to="/admin/patients" className="btn-secondary-custom">
+                <MdPeople size={16} /> Patient Directory
+              </Link>
+            )}
+            {canManageAppointments && (
+              <Link to="/admin/appointments" className="btn-secondary-custom">
+                <MdEventNote size={16} /> All Appointments
+              </Link>
+            )}
+            {canManageSettings && (
+              <Link to="/admin/settings" className="btn-light-custom">
+                <IoSettingsOutline size={16} /> Hospital Settings
+              </Link>
+            )}
           </div>
         }
       />
 
       {/* Primary Key Metric Cards */}
       <div className="row g-3 mb-4 align-items-stretch">
-        <div className="col-12 col-sm-6 col-lg-4 d-flex">
-          <StatCard
-            title="Total Patients"
-            value={stats.totalPatients ?? 0}
-            icon={MdPeople}
-            variant="info"
-            subtext="Registered enterprise patients"
-          />
-        </div>
-        <div className="col-12 col-sm-6 col-lg-4 d-flex">
-          <StatCard
-            title="Total Doctors"
-            value={stats.totalDoctors ?? 0}
-            icon={MdLocalHospital}
-            variant="success"
-            subtext="Active attending medical staff"
-          />
-        </div>
-        <div className="col-12 col-sm-6 col-lg-4 d-flex">
-          <StatCard
-            title="Lab Staff"
-            value={stats.totalLabStaff ?? 0}
-            icon={MdBiotech}
-            variant="warning"
-            subtext="Certified diagnostic technicians"
-          />
-        </div>
-        <div className="col-12 col-sm-6 col-lg-4 d-flex">
-          <StatCard
-            title="Total Appointments"
-            value={stats.totalAppointments ?? 0}
-            icon={MdEventNote}
-            variant="primary"
-            subtext="Scheduled hospital encounters"
-          />
-        </div>
-        <div className="col-12 col-sm-6 col-lg-4 d-flex">
-          <StatCard
-            title="Today's Appointments"
-            value={stats.todayAppointments ?? 0}
-            icon={MdDateRange}
-            variant="info"
-            subtext="Scheduled visits for today"
-          />
-        </div>
-        <div className="col-12 col-sm-6 col-lg-4 d-flex">
-          <StatCard
-            title="Pending Appointments"
-            value={stats.pendingAppointments ?? 0}
-            icon={MdPendingActions}
-            variant="danger"
-            subtext="Consultations awaiting clinical review"
-          />
-        </div>
+        {canManagePatients && (
+          <div className="col-12 col-sm-6 col-lg-4 d-flex">
+            <StatCard
+              title="Total Patients"
+              value={stats.totalPatients ?? 0}
+              icon={MdPeople}
+              variant="info"
+              subtext="Registered enterprise patients"
+            />
+          </div>
+        )}
+        {canManageDoctors && (
+          <div className="col-12 col-sm-6 col-lg-4 d-flex">
+            <StatCard
+              title="Total Doctors"
+              value={stats.totalDoctors ?? 0}
+              icon={MdLocalHospital}
+              variant="success"
+              subtext="Active attending medical staff"
+            />
+          </div>
+        )}
+        {(canManageStaffs || canManageLabs) && (
+          <div className="col-12 col-sm-6 col-lg-4 d-flex">
+            <StatCard
+              title="Lab Staff"
+              value={stats.totalLabStaff ?? 0}
+              icon={MdBiotech}
+              variant="warning"
+              subtext="Certified diagnostic technicians"
+            />
+          </div>
+        )}
+        {canManageAppointments && (
+          <>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Total Appointments"
+                value={stats.totalAppointments ?? 0}
+                icon={MdEventNote}
+                variant="primary"
+                subtext="Scheduled hospital encounters"
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Today's Appointments"
+                value={stats.todayAppointments ?? 0}
+                icon={MdDateRange}
+                variant="info"
+                subtext="Scheduled visits for today"
+              />
+            </div>
+            <div className="col-12 col-sm-6 col-lg-4 d-flex">
+              <StatCard
+                title="Pending Appointments"
+                value={stats.pendingAppointments ?? 0}
+                icon={MdPendingActions}
+                variant="danger"
+                subtext="Consultations awaiting clinical review"
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {/* Enterprise Dynamic Analytics & Operational Charts */}
@@ -335,95 +364,99 @@ const AdminDashboard = () => {
       </div>
 
       {/* Recent Appointments Table with Print Slip Action */}
-      <GlassCard>
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-          <div>
-            <h5 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>
-              Recent Appointment Queue
-            </h5>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Latest patient consultations scheduled across departments
-            </span>
+      {canManageAppointments && (
+        <GlassCard>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+              <h5 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800 }}>
+                Recent Appointment Queue
+              </h5>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                Latest patient consultations scheduled across departments
+              </span>
+            </div>
+            <Link to="/admin/appointments" className="btn-light-custom" style={{ fontSize: '0.82rem' }}>
+              Full Appointment Docket &rarr;
+            </Link>
           </div>
-          <Link to="/admin/appointments" className="btn-light-custom" style={{ fontSize: '0.82rem' }}>
-            Full Appointment Docket &rarr;
-          </Link>
-        </div>
 
-        <div className="custom-table-container">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th>Token #</th>
-                <th>Patient Details</th>
-                <th>Assigned Physician</th>
-                <th>Scheduled Date</th>
-                <th>Time Slot</th>
-                <th>Status</th>
-                <th>Slip</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentAppointments.length === 0 ? (
+          <div className="custom-table-container">
+            <table className="custom-table">
+              <thead>
                 <tr>
-                  <td colSpan="7" className="text-center py-4 text-secondary">
-                    No recent appointments found.
-                  </td>
+                  <th>Token #</th>
+                  <th>Patient Details</th>
+                  <th>Assigned Physician</th>
+                  <th>Scheduled Date</th>
+                  <th>Time Slot</th>
+                  <th>Status</th>
+                  <th>Slip</th>
                 </tr>
-              ) : (
-                recentAppointments.map((appt) => (
-                  <tr key={appt._id}>
-                    <td>
-                      <span className="font-monospace fw-bold" style={{ fontSize: '0.78rem' }}>
-                        #{appt._id.substring(18).toUpperCase()}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 700 }}>{appt.patient?.name || 'Patient'}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
-                        Registered Patient
-                      </div>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>Dr. {appt.doctor?.name || 'Physician'}</div>
-                    </td>
-                    <td>{new Date(appt.appointmentDate).toLocaleDateString()}</td>
-                    <td>
-                      <span style={{ fontWeight: 600, color: 'var(--primary-green)' }}>
-                        {appt.timeSlot?.start} - {appt.timeSlot?.end}
-                      </span>
-                    </td>
-                    <td>
-                      <StatusBadge status={appt.status} />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPrintAppt(appt);
-                          setIsPrintModalOpen(true);
-                        }}
-                        className="btn btn-sm btn-light border d-flex align-items-center gap-1"
-                        style={{ fontSize: '0.75rem', fontWeight: 600 }}
-                        title="Print OPD Token Slip"
-                      >
-                        <IoPrintOutline size={14} color="#059669" /> Slip
-                      </button>
+              </thead>
+              <tbody>
+                {recentAppointments.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="text-center py-4 text-secondary">
+                      No recent appointments found.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </GlassCard>
+                ) : (
+                  recentAppointments.map((appt) => (
+                    <tr key={appt._id}>
+                      <td>
+                        <span className="font-monospace fw-bold" style={{ fontSize: '0.78rem' }}>
+                          #{appt._id.substring(18).toUpperCase()}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 700 }}>{appt.patient?.name || 'Patient'}</div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                          Registered Patient
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>Dr. {appt.doctor?.name || 'Physician'}</div>
+                      </td>
+                      <td>{new Date(appt.appointmentDate).toLocaleDateString()}</td>
+                      <td>
+                        <span style={{ fontWeight: 600, color: 'var(--primary-green)' }}>
+                          {appt.timeSlot?.start} - {appt.timeSlot?.end}
+                        </span>
+                      </td>
+                      <td>
+                        <StatusBadge status={appt.status} />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPrintAppt(appt);
+                            setIsPrintModalOpen(true);
+                          }}
+                          className="btn btn-sm btn-light border d-flex align-items-center gap-1"
+                          style={{ fontSize: '0.75rem', fontWeight: 600 }}
+                          title="Print OPD Token Slip"
+                        >
+                          <IoPrintOutline size={14} color="#059669" /> Slip
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </GlassCard>
+      )}
 
       {/* ==================== WALK-IN MODAL ==================== */}
-      <BookWalkInModal
-        isOpen={isWalkInModalOpen}
-        onClose={() => setIsWalkInModalOpen(false)}
-        onSuccess={handleWalkInSuccess}
-      />
+      {canManageAppointments && (
+        <BookWalkInModal
+          isOpen={isWalkInModalOpen}
+          onClose={() => setIsWalkInModalOpen(false)}
+          onSuccess={handleWalkInSuccess}
+        />
+      )}
 
       {/* ==================== PRINT TOKEN SLIP MODAL ==================== */}
       <OpdTokenSlipModal

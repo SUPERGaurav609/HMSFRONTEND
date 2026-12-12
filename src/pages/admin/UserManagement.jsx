@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import { userService, departmentService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -46,6 +47,13 @@ import { generateStrongPassword, copyToClipboard } from '../../utils/passwordGen
 
 const UserManagement = () => {
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
+  const perms = currentUser?.permissions || {};
+  const canCreateDoctors = perms.canManageDoctors !== false;
+  const canCreatePatients = perms.canManagePatients !== false;
+  const canCreateStaffs = perms.canManageStaffs !== false;
+  const canCreateAnyUser = canCreateDoctors || canCreatePatients || canCreateStaffs;
+  const defaultCreateRole = canCreateDoctors ? 'doctor' : canCreatePatients ? 'patient' : 'lab';
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -201,14 +209,15 @@ const UserManagement = () => {
   };
 
   const handleOpenAddModal = () => {
-    // Auto-generate an initial password for convenience
-    const initialPass = generateStrongPassword('doc');
+    const rolePrefix =
+      defaultCreateRole === 'doctor' ? 'doc' : defaultCreateRole === 'lab' ? 'lab' : 'pat';
+    const initialPass = generateStrongPassword(rolePrefix);
     setNewUser({
       name: '',
       email: '',
       password: initialPass,
       phone: '',
-      role: 'doctor',
+      role: defaultCreateRole,
       specialization: 'General Medicine',
       qualifications: 'MBBS',
       experienceYears: 2,
@@ -454,10 +463,12 @@ const UserManagement = () => {
         title="Hospital Personnel & Patient Accounts"
         subtitle="Provision clinical staff, generate credentials, monitor authorized access and inspect dossiers"
         actionButton={
-          <button onClick={handleOpenAddModal} className="btn-primary-custom d-flex align-items-center gap-2">
-            <IoAddOutline size={20} />
-            Provision New User
-          </button>
+          canCreateAnyUser ? (
+            <button onClick={handleOpenAddModal} className="btn-primary-custom d-flex align-items-center gap-2">
+              <IoAddOutline size={20} />
+              Provision New User
+            </button>
+          ) : null
         }
       />
 
@@ -828,10 +839,10 @@ const UserManagement = () => {
                 }}
                 className="form-select-custom"
               >
-                <option value="doctor">Doctor / Attending Physician</option>
-                <option value="patient">Patient</option>
-                <option value="lab">Laboratory Specialist</option>
-                <option value="nurse">Nursing Staff</option>
+                {canCreateDoctors && <option value="doctor">Doctor / Attending Physician</option>}
+                {canCreatePatients && <option value="patient">Patient</option>}
+                {canCreateStaffs && <option value="lab">Laboratory Specialist</option>}
+                {canCreateStaffs && <option value="nurse">Nursing Staff</option>}
               </select>
             </div>
 

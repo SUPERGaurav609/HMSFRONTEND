@@ -646,6 +646,52 @@ const SuperAdminCreateAdminPage = () => {
                     />
                   </div>
                 </div>
+
+                <div className="col-12 col-sm-6 col-md-4">
+                  <div
+                    className="p-3 rounded-3 h-100 d-flex align-items-center justify-content-between"
+                    style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
+                  >
+                    <div>
+                      <div className="fw-bold text-slate-800" style={{ fontSize: '0.86rem' }}>OPD & Appointments</div>
+                      <small className="text-muted" style={{ fontSize: '0.74rem' }}>Can manage & book OPD appointments</small>
+                    </div>
+                    <input
+                      type="checkbox"
+                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                      checked={formData.permissions.canManageAppointments}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          permissions: { ...formData.permissions, canManageAppointments: e.target.checked }
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="col-12 col-sm-6 col-md-4">
+                  <div
+                    className="p-3 rounded-3 h-100 d-flex align-items-center justify-content-between"
+                    style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
+                  >
+                    <div>
+                      <div className="fw-bold text-slate-800" style={{ fontSize: '0.86rem' }}>Hospital Settings</div>
+                      <small className="text-muted" style={{ fontSize: '0.74rem' }}>Can configure hospital & branches</small>
+                    </div>
+                    <input
+                      type="checkbox"
+                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                      checked={formData.permissions.canManageSettings}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          permissions: { ...formData.permissions, canManageSettings: e.target.checked }
+                        })
+                      }
+                    />
+                  </div>
+                </div>
               </div>
             </GlassCard>
 

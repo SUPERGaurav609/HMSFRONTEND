@@ -70,7 +70,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         if (perms.canManageBeds !== false) {
           clinicalItems.push({ name: 'IPD & Ward Management', path: '/admin/ipd', icon: MdHotel });
         }
-        if (perms.canManageDoctors !== false || perms.canManageStaffs !== false) {
+        if (perms.canManageDoctors !== false) {
           clinicalItems.push({ name: 'Doctors & Staff', path: '/admin/doctors', icon: MdLocalHospital });
         }
         if (perms.canManagePatients !== false) {
@@ -95,7 +95,11 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         diagnosticItems.push({ name: 'Income & Expenses', path: '/admin/accounts', icon: MdBarChart });
         diagnosticItems.push({ name: 'Insurance Claims (TPA)', path: '/admin/insurance', icon: MdAssignment });
         diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
-        if (perms.canManageStaffs !== false || perms.canManageDoctors !== false) {
+        if (
+          perms.canManageDoctors !== false ||
+          perms.canManageStaffs !== false ||
+          perms.canManagePatients !== false
+        ) {
           diagnosticItems.push({ name: 'User Management', path: '/admin/users', icon: MdPeople });
         }
         diagnosticItems.push({ name: 'HR & Payroll', path: '/admin/hr', icon: MdPeople });
