@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { doctorService, userService, appointmentService, departmentService, bedService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
@@ -131,6 +131,27 @@ const DoctorManagement = () => {
   useEffect(() => {
     fetchDoctors();
   }, [statusFilter]);
+
+  // Dynamic department filter options from hospital departments + assigned doctor profiles
+  const departmentFilterOptions = useMemo(() => {
+    const seen = new Set();
+    const names = [];
+    departments.forEach((dept) => {
+      const name = dept?.name?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        names.push(name);
+      }
+    });
+    doctors.forEach((doc) => {
+      const name = doc?.department?.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        names.push(name);
+      }
+    });
+    return names;
+  }, [departments, doctors]);
 
   // Filter effect
   useEffect(() => {
@@ -465,10 +486,9 @@ const DoctorManagement = () => {
               className="form-select-custom"
             >
               <option value="All">All Clinical Departments</option>
-              <option value="Cardiology & Vascular Care">Cardiology & Vascular Care</option>
-              <option value="Department of Neurosciences">Department of Neurosciences</option>
-              <option value="Pediatric & Neonatal Care">Pediatric & Neonatal Care</option>
-              <option value="General OPD">General OPD</option>
+              {departmentFilterOptions.map((deptName) => (
+                <option key={deptName} value={deptName}>{deptName}</option>
+              ))}
             </select>
           </div>
 

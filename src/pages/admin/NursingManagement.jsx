@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { nursingService, patientService, userService, bedService } from '../../services/api';
+import { useState, useEffect, useMemo } from 'react';
+import { nursingService, patientService, userService, bedService, departmentService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -8,7 +8,6 @@ import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
 import { IoAddOutline } from 'react-icons/io5';
 import SearchableSelect from '../../components/common/SearchableSelect';
-import { useAuth } from '../../context/AuthContext';
 
 const WARD_TYPES = [
   'General Ward', 'ICU', 'HDU', 'CCU', 'NICU', 'Emergency',
@@ -17,15 +16,16 @@ const WARD_TYPES = [
 
 const NursingManagement = () => {
   const { toast } = useToast();
-  const { user } = useAuth();
   const [notes, setNotes] = useState([]);
   const [patients, setPatients] = useState([]);
   const [nurses, setNurses] = useState([]);
+  const [departments, setDepartments] = useState([]);
+  const [beds, setBeds] = useState([]);
   const [roster, setRoster] = useState([]);
   const [activeAdmissions, setActiveAdmissions] = useState([]);
   const [activeView, setActiveView] = useState('care');
   const [isRosterOpen, setIsRosterOpen] = useState(false);
-  const [rosterForm, setRosterForm] = useState({ nurseId: '', shift: 'Morning', dutyDate: new Date().toISOString().slice(0, 10), ward: 'General Ward', handoverNotes: '' });
+  const [rosterForm, setRosterForm] = useState({ nurseId: '', department: '', shift: 'Morning', dutyDate: new Date().toISOString().slice(0, 10), ward: '', handoverNotes: '' });
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [shiftFilter, setShiftFilter] = useState('All');
@@ -33,7 +33,8 @@ const NursingManagement = () => {
 
   const [form, setForm] = useState({
     patientId: '',
-    nurseName: user?.name || '',
+    nurseId: '',
+    nurseName: '',
     shift: 'Morning',
     wardBed: '',
     careNotes: '',
@@ -48,12 +49,14 @@ const NursingManagement = () => {
     let active = true;
     const loadData = async () => {
       try {
-        const [nRes, pRes, uRes, rRes, admRes] = await Promise.all([
+        const [nRes, pRes, uRes, rRes, admRes, deptRes, bedRes] = await Promise.all([
           nursingService.getNotes({ shift: shiftFilter }),
           patientService.getPatients({ limit: 100 }),
-          userService.getUsers({ role: 'nurse', limit: 100 }),
+          userService.getUsers({ role: 'nurse', status: 'active', limit: 100 }),
           nursingService.getDutyRoster({ shift: shiftFilter }),
-          bedService.getActiveAdmissions()
+          bedService.getActiveAdmissions(),
+          departmentService.getDepartments({ limit: 100 }),
+          bedService.getBeds({ limit: 200 })
         ]);
         if (!active) return;
         setNotes(nRes.data?.notes || []);
@@ -61,6 +64,8 @@ const NursingManagement = () => {
         setNurses(uRes.data?.users || []);
         setRoster(rRes.data?.roster || []);
         setActiveAdmissions(admRes.data?.admissions || []);
+        setDepartments(deptRes.data?.departments || []);
+        setBeds(bedRes.data?.beds || []);
       } catch {
         if (active) toast.error('Failed to load nursing notes.');
       } finally {
@@ -70,6 +75,26 @@ const NursingManagement = () => {
     loadData();
     return () => { active = false; };
   }, [shiftFilter, refreshKey, toast]);
+
+  const hospitalBedWards = useMemo(
+    () => [...new Set(beds.map((b) => b.wardType).filter(Boolean))],
+    [beds]
+  );
+
+  const rosterWardOptions = useMemo(() => {
+    if (rosterForm.department) {
+      const deptWards = [
+        ...new Set(
+          beds
+            .filter((b) => (b.department?._id || b.department) === rosterForm.department)
+            .map((b) => b.wardType)
+            .filter(Boolean)
+        )
+      ];
+      if (deptWards.length > 0) return deptWards;
+    }
+    return hospitalBedWards.length > 0 ? hospitalBedWards : WARD_TYPES;
+  }, [beds, hospitalBedWards, rosterForm.department]);
 
   const refreshData = () => {
     setLoading(true);
@@ -82,8 +107,8 @@ const NursingManagement = () => {
       toast.error('Please select a patient.');
       return;
     }
-    if (form.nurseName.trim().length < 2) {
-      toast.error('Nurse name must be at least 2 characters.');
+    if (!form.nurseId && form.nurseName.trim().length < 2) {
+      toast.error('Please select a nurse.');
       return;
     }
     if (form.careNotes.trim().length < 3) {
@@ -96,6 +121,7 @@ const NursingManagement = () => {
       setIsAddOpen(false);
       setForm({
         patientId: '',
+        nurseId: '',
         nurseName: '',
         shift: 'Morning',
         wardBed: '',
@@ -122,17 +148,41 @@ const NursingManagement = () => {
     }
   };
 
+  const handleOpenRosterModal = () => {
+    const defaultDept = departments.length === 1 ? departments[0]._id : '';
+    const defaultWards = defaultDept
+      ? [...new Set(beds.filter((b) => (b.department?._id || b.department) === defaultDept).map((b) => b.wardType).filter(Boolean))]
+      : hospitalBedWards;
+    const initialWard = (defaultWards.length > 0 ? defaultWards : hospitalBedWards.length > 0 ? hospitalBedWards : WARD_TYPES)[0] || 'General Ward';
+    setRosterForm({
+      nurseId: '',
+      department: defaultDept,
+      shift: 'Morning',
+      dutyDate: new Date().toISOString().slice(0, 10),
+      ward: initialWard,
+      handoverNotes: ''
+    });
+    setIsRosterOpen(true);
+  };
+
   const handleCreateRoster = async (e) => {
     e.preventDefault();
     if (!rosterForm.nurseId) {
       toast.error('Please select a nurse.');
       return;
     }
+    if (!rosterForm.ward) {
+      toast.error('Please select a ward.');
+      return;
+    }
     try {
-      await nursingService.createDutyRoster(rosterForm);
+      await nursingService.createDutyRoster({
+        ...rosterForm,
+        department: rosterForm.department || undefined
+      });
       toast.success('Duty roster added.');
       setIsRosterOpen(false);
-      setRosterForm({ nurseId: '', shift: 'Morning', dutyDate: new Date().toISOString().slice(0, 10), ward: 'General Ward', handoverNotes: '' });
+      setRosterForm({ nurseId: '', department: '', shift: 'Morning', dutyDate: new Date().toISOString().slice(0, 10), ward: hospitalBedWards[0] || 'General Ward', handoverNotes: '' });
       refreshData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add duty roster.');
@@ -181,7 +231,7 @@ const NursingManagement = () => {
         subtitle="Patient care notes, shift duty rosters, and bedside nursing logs"
         actionButton={
           <div className="d-flex gap-2">
-            <button onClick={() => setIsRosterOpen(true)} className="btn-secondary-custom d-flex align-items-center gap-1"><IoAddOutline size={18} /> Add Duty Roster</button>
+            <button onClick={handleOpenRosterModal} className="btn-secondary-custom d-flex align-items-center gap-1"><IoAddOutline size={18} /> Add Duty Roster</button>
             <button onClick={() => setIsAddOpen(true)} className="btn-primary-custom d-flex align-items-center gap-1"><IoAddOutline size={18} /> Add Nursing Note</button>
           </div>
         }
@@ -207,6 +257,7 @@ const NursingManagement = () => {
               { header: 'Nurse', render: (r) => <strong>{r.nurseName || r.nurse?.name}</strong> },
               { header: 'Date', render: (r) => new Date(r.dutyDate).toLocaleDateString('en-IN') },
               { header: 'Shift', render: (r) => r.shift },
+              { header: 'Department', render: (r) => r.department?.name || 'All Departments' },
               { header: 'Ward', render: (r) => r.ward || '—' },
               {
                 header: 'Status',
@@ -260,8 +311,21 @@ const NursingManagement = () => {
                 getOptionValue={(o) => o.value} getOptionLabel={(o) => o.label} emptyText="No patient found" />
             </div>
             <div className="col-md-6">
-              <label className="form-label-custom">Nurse Name *</label>
-              <input type="text" required className="form-control-custom" value={form.nurseName} onChange={(e) => setForm({ ...form, nurseName: e.target.value })} />
+              <label className="form-label-custom">Nurse *</label>
+              <SearchableSelect
+                required
+                value={form.nurseId}
+                onChange={(e) => {
+                  const nid = e.target.value;
+                  const selectedNurse = nurses.find((n) => n._id === nid);
+                  setForm({ ...form, nurseId: nid, nurseName: selectedNurse?.name || '' });
+                }}
+                placeholder="Select nurse"
+                options={nurses.map((nurse) => ({ value: nurse._id, label: nurse.name }))}
+                getOptionValue={(option) => option.value}
+                getOptionLabel={(option) => option.label}
+                emptyText="No active nursing staff found"
+              />
             </div>
             <div className="col-md-3">
               <label className="form-label-custom">Shift</label>
@@ -353,13 +417,40 @@ const NursingManagement = () => {
                 <option value="Night">Night</option>
               </select>
             </div>
-            <div className="col-12">
+            <div className="col-12 col-md-6">
+              <label className="form-label-custom">Department</label>
+              <select
+                className="form-select-custom"
+                value={rosterForm.department}
+                onChange={(e) => {
+                  const deptId = e.target.value;
+                  const deptWards = deptId
+                    ? [...new Set(beds.filter((b) => (b.department?._id || b.department) === deptId).map((b) => b.wardType).filter(Boolean))]
+                    : [];
+                  const nextOptions = deptWards.length > 0 ? deptWards : (hospitalBedWards.length > 0 ? hospitalBedWards : WARD_TYPES);
+                  const nextWard = nextOptions.includes(rosterForm.ward) ? rosterForm.ward : (nextOptions[0] || '');
+                  setRosterForm({ ...rosterForm, department: deptId, ward: nextWard });
+                }}
+              >
+                <option value="">All Departments (Ward-wide)</option>
+                {departments.map((dept) => (
+                  <option key={dept._id} value={dept._id}>
+                    {dept.name} ({dept.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-12 col-md-6">
               <label className="form-label-custom">Ward *</label>
               <select required className="form-select-custom" value={rosterForm.ward} onChange={(e) => setRosterForm({ ...rosterForm, ward: e.target.value })}>
                 <option value="">Select ward</option>
-                {WARD_TYPES.map((ward) => <option key={ward} value={ward}>{ward}</option>)}
+                {rosterWardOptions.map((ward) => <option key={ward} value={ward}>{ward}</option>)}
               </select>
-              <small className="text-secondary">The ward should match the bed's Ward Type.</small>
+              <small className="text-secondary">
+                {hospitalBedWards.length > 0
+                  ? 'Showing wards configured in your hospital beds.'
+                  : 'No beds created yet — showing standard ward types.'}
+              </small>
             </div>
             <div className="col-12">
               <label className="form-label-custom">Handover Notes</label>

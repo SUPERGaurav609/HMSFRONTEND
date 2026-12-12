@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { userService, departmentService } from '../../services/api';
+import { userService, departmentService, bedService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
@@ -64,8 +64,9 @@ const UserManagement = () => {
   const [loading, setLoading] = useState(false);
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
 
-  // Departments for dynamic dropdown
+  // Departments & available rooms for dynamic dropdowns
   const [departments, setDepartments] = useState([]);
+  const [availableRooms, setAvailableRooms] = useState([]);
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -105,15 +106,22 @@ const UserManagement = () => {
     bloodGroup: 'O+'
   });
 
-  // Fetch departments for doctor creation
+  // Fetch departments and hospital rooms for doctor creation
   const fetchDepartments = async () => {
     try {
-      const res = await departmentService.getDepartments({ limit: 100 });
-      if (res.data?.departments) {
-        setDepartments(res.data.departments);
-        if (res.data.departments.length > 0 && !newUser.department) {
-          setNewUser((prev) => ({ ...prev, department: res.data.departments[0].name }));
+      const [deptRes, bedRes] = await Promise.all([
+        departmentService.getDepartments({ limit: 100 }),
+        bedService.getBeds({ limit: 200 })
+      ]);
+      if (deptRes.data?.departments) {
+        setDepartments(deptRes.data.departments);
+        if (deptRes.data.departments.length > 0 && !newUser.department) {
+          setNewUser((prev) => ({ ...prev, department: deptRes.data.departments[0].name }));
         }
+      }
+      if (bedRes.data?.beds) {
+        const rooms = [...new Set(bedRes.data.beds.map((b) => b.roomNumber).filter(Boolean))];
+        setAvailableRooms(rooms);
       }
     } catch (err) {
       // Non-critical, fallback to text/general
@@ -223,7 +231,7 @@ const UserManagement = () => {
       experienceYears: 2,
       consultationFee: 500,
       department: departments[0]?.name || 'General OPD',
-      roomNumber: 'OPD-101',
+      roomNumber: availableRooms.length > 0 ? '' : 'OPD-101',
       gender: 'Male',
       bloodGroup: 'O+'
     });
@@ -1020,13 +1028,26 @@ const UserManagement = () => {
 
                 <div className="col-12 col-md-4">
                   <label className="form-label-custom">Consulting Room</label>
-                  <input
-                    type="text"
-                    value={newUser.roomNumber}
-                    onChange={(e) => setNewUser({ ...newUser, roomNumber: e.target.value })}
-                    placeholder="e.g. OPD-104"
-                    className="form-control-custom"
-                  />
+                  {availableRooms.length > 0 ? (
+                    <select
+                      value={newUser.roomNumber}
+                      onChange={(e) => setNewUser({ ...newUser, roomNumber: e.target.value })}
+                      className="form-select-custom"
+                    >
+                      <option value="">-- Select Hospital Room --</option>
+                      {availableRooms.map((rm) => (
+                        <option key={rm} value={rm}>{rm}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={newUser.roomNumber}
+                      onChange={(e) => setNewUser({ ...newUser, roomNumber: e.target.value })}
+                      placeholder="No rooms in IPD/Ward yet"
+                      className="form-control-custom"
+                    />
+                  )}
                 </div>
               </>
             )}
