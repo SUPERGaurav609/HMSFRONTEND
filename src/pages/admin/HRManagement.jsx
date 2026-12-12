@@ -4,19 +4,19 @@ import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
-import StatusBadge from '../../components/common/StatusBadge';
+// import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
-import SearchableSelect from '../../components/common/SearchableSelect';
+// import SearchableSelect from '../../components/common/SearchableSelect';
 import { IoAddOutline } from 'react-icons/io5';
 
+/* Temporarily disabled: Attendance, Leave Requests & Payroll helpers
 const today = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
 const currentMonth = () => today().slice(0, 7);
-const emptyEmployee = { name: '', designation: '', department: 'General', phone: '', salary: '' };
 const emptyLeave = { employeeId: '', leaveType: 'Casual', startDate: today(), endDate: today(), reason: '' };
 const timeFromAttendance = (value) => {
   if (!value) return '—';
@@ -29,31 +29,34 @@ const timeFromAttendance = (value) => {
     hour12: true
   });
 };
+*/
+const emptyEmployee = { name: '', designation: '', department: 'General', phone: '', salary: '' };
 
 const HRManagement = () => {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('employees');
   const [employees, setEmployees] = useState([]);
-  const [attendance, setAttendance] = useState([]);
-  const [leaves, setLeaves] = useState([]);
-  const [payroll, setPayroll] = useState([]);
+  // const [attendance, setAttendance] = useState([]);
+  // const [leaves, setLeaves] = useState([]);
+  // const [payroll, setPayroll] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [attendanceDate, setAttendanceDate] = useState(today());
-  const [payrollMonth, setPayrollMonth] = useState(currentMonth());
+  // const [attendanceDate, setAttendanceDate] = useState(today());
+  // const [payrollMonth, setPayrollMonth] = useState(currentMonth());
   const [isEmployeeOpen, setIsEmployeeOpen] = useState(false);
-  const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
-  const [isLeaveOpen, setIsLeaveOpen] = useState(false);
-  const [payrollToAdjust, setPayrollToAdjust] = useState(null);
+  // const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
+  // const [isLeaveOpen, setIsLeaveOpen] = useState(false);
+  // const [payrollToAdjust, setPayrollToAdjust] = useState(null);
   const [employeeForm, setEmployeeForm] = useState(emptyEmployee);
-  const [attendanceForm, setAttendanceForm] = useState({ employeeId: '', date: today(), status: 'Present', checkIn: '', checkOut: '', notes: '' });
-  const [leaveForm, setLeaveForm] = useState(emptyLeave);
-  const [payrollForm, setPayrollForm] = useState({ bonus: '', deductions: '' });
+  // const [attendanceForm, setAttendanceForm] = useState({ employeeId: '', date: today(), status: 'Present', checkIn: '', checkOut: '', notes: '' });
+  // const [leaveForm, setLeaveForm] = useState(emptyLeave);
+  // const [payrollForm, setPayrollForm] = useState({ bonus: '', deductions: '' });
 
   const loadEmployees = useCallback(async () => {
     const res = await hrService.getEmployees();
     setEmployees(res.data?.employees || []);
   }, []);
 
+  /* Temporarily disabled: Attendance, Leave Requests & Payroll loaders
   const loadAttendance = useCallback(async () => {
     if (!attendanceDate) return;
     const res = await hrService.getAttendance({ date: attendanceDate });
@@ -70,16 +73,18 @@ const HRManagement = () => {
     const res = await hrService.getPayroll({ month: payrollMonth });
     setPayroll(res.data?.payroll || []);
   }, [payrollMonth]);
+  */
 
   const refresh = useCallback(async () => {
     try {
-      await Promise.all([loadEmployees(), loadAttendance(), loadLeaves(), loadPayroll()]);
+      await loadEmployees();
+      // await Promise.all([loadEmployees(), loadAttendance(), loadLeaves(), loadPayroll()]);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load HR data.');
     } finally {
       setLoading(false);
     }
-  }, [loadEmployees, loadAttendance, loadLeaves, loadPayroll, toast]);
+  }, [loadEmployees, toast]);
 
   // The request updates state only after its async responses arrive.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -108,6 +113,7 @@ const HRManagement = () => {
     }
   };
 
+  /* Temporarily disabled: Attendance, Leave Requests & Payroll handlers
   const handleAttendance = async (event) => {
     event.preventDefault();
     if (attendanceForm.checkIn && attendanceForm.checkOut) {
@@ -199,6 +205,7 @@ const HRManagement = () => {
     ...employee,
     dailyAttendance: attendanceMap.get(employee._id)
   }));
+  */
 
   const employeeColumns = [
     { header: 'Employee ID', render: (employee) => <strong style={{ fontFamily: 'monospace' }}>{employee.empCode}</strong> },
@@ -208,6 +215,7 @@ const HRManagement = () => {
     { header: 'Actions', align: 'right', render: (employee) => <ActionBtn variant="delete" label="Delete" size="sm" onClick={() => handleDeleteEmployee(employee._id)} /> }
   ];
 
+  /* Temporarily disabled: Attendance, Leave Requests & Payroll columns
   const attendanceColumns = [
     { header: 'Employee', render: (employee) => <div><strong>{employee.name}</strong><div className="small text-secondary">{employee.empCode} · {employee.designation}</div></div> },
     { header: 'Attendance', render: (employee) => employee.dailyAttendance ? <StatusBadge status={employee.dailyAttendance.status} /> : <span className="text-secondary">Not marked</span> },
@@ -232,17 +240,22 @@ const HRManagement = () => {
     { header: 'Status', render: (record) => <StatusBadge status={record.status} /> },
     { header: 'Actions', align: 'right', render: (record) => record.status === 'Paid' ? 'Paid' : <div className="d-flex justify-content-end gap-2"><button className="btn btn-sm btn-outline-primary" onClick={() => { setPayrollToAdjust(record); setPayrollForm({ bonus: String(record.bonus), deductions: String(record.deductions) }); }}>Adjust</button><button className="btn btn-sm btn-success" onClick={() => handlePayPayroll(record)}>Mark Paid</button></div> }
   ];
+  */
 
   const tabs = [
-    ['employees', 'Employees'],
-    ['attendance', 'Attendance'],
-    ['leaves', 'Leave Requests'],
-    ['payroll', 'Payroll']
+    ['employees', 'Employees']
+    // ['attendance', 'Attendance'],
+    // ['leaves', 'Leave Requests'],
+    // ['payroll', 'Payroll']
   ];
 
   return (
     <div>
-      <PageHeader title="HR Management" subtitle="Manage employees, daily attendance, leave approvals and monthly payroll" />
+      <PageHeader
+        title="HR Management"
+        subtitle="Manage hospital employees and staff directory"
+        // subtitle="Manage employees, daily attendance, leave approvals and monthly payroll"
+      />
       <div className="d-flex flex-wrap gap-2 mb-3">
         {tabs.map(([key, label]) => <button key={key} type="button" className={activeTab === key ? 'btn-primary-custom' : 'btn-secondary-custom'} onClick={() => setActiveTab(key)}>{label}</button>)}
       </div>
@@ -252,6 +265,7 @@ const HRManagement = () => {
         <DataTable columns={employeeColumns} data={employees} loading={loading} emptyMessage="No employees found. Add an employee to get started." />
       </GlassCard>}
 
+      {/* Temporarily disabled: Attendance, Leave Requests & Payroll tabs
       {activeTab === 'attendance' && <GlassCard>
         <div className="d-flex flex-wrap justify-content-between gap-2 mb-3">
           <input type="date" className="form-control-custom" style={{ maxWidth: 220 }} value={attendanceDate} onChange={(event) => setAttendanceDate(event.target.value)} />
@@ -272,6 +286,7 @@ const HRManagement = () => {
         </div>
         <DataTable columns={payrollColumns} data={payroll} loading={loading} emptyMessage="No payroll for this month. Generate payroll to create salary records." />
       </GlassCard>}
+      */}
 
       <Modal isOpen={isEmployeeOpen} onClose={() => setIsEmployeeOpen(false)} title="Add Employee" maxWidth="560px">
         <form onSubmit={handleCreateEmployee}>
@@ -286,6 +301,7 @@ const HRManagement = () => {
         </form>
       </Modal>
 
+      {/* Temporarily disabled: Attendance, Leave Requests & Payroll modals
       <Modal isOpen={isAttendanceOpen} onClose={() => setIsAttendanceOpen(false)} title="Record Daily Attendance" maxWidth="560px">
         <form onSubmit={handleAttendance}>
           <div className="row g-3">
@@ -322,6 +338,7 @@ const HRManagement = () => {
           <div className="d-flex justify-content-end gap-2 mt-4"><button type="button" className="btn-secondary-custom" onClick={() => setPayrollToAdjust(null)}>Cancel</button><button className="btn-primary-custom">Save Adjustment</button></div>
         </form>
       </Modal>
+      */}
     </div>
   );
 };
