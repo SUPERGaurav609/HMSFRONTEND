@@ -18,6 +18,9 @@ const InsuranceManagement = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [approveClaim, setApproveClaim] = useState(null);
+  const [approveForm, setApproveForm] = useState({ approvedAmount: '', remarks: '' });
+  const [approving, setApproving] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
@@ -76,24 +79,52 @@ const InsuranceManagement = () => {
 
   const handleStatusUpdate = async (id, status, claimAmount) => {
     try {
-      let approvedAmount = claimAmount;
-      if (status === 'Approved') {
-        const input = window.prompt(`Approved amount (₹, maximum ₹${claimAmount}):`, String(claimAmount));
-        if (input === null) return;
-        approvedAmount = Number(input);
-        if (!Number.isFinite(approvedAmount) || approvedAmount <= 0 || approvedAmount > claimAmount) {
-          toast.error('Approved amount must be greater than zero and cannot exceed the claimed amount.');
-          return;
-        }
-      }
       await insuranceService.updateClaim(id, {
         status,
-        approvedAmount: status === 'Approved' || status === 'Settled' ? approvedAmount : 0
+        approvedAmount: status === 'Settled' ? claimAmount : 0
       });
       toast.success(`Claim marked as ${status}.`);
       fetchData();
     } catch (err) {
-      toast.error('Failed to update claim.');
+      toast.error(err.response?.data?.message || 'Failed to update claim.');
+    }
+  };
+
+  const handleOpenApproveModal = (claim) => {
+    setApproveClaim(claim);
+    setApproveForm({
+      approvedAmount: String(claim.claimAmount || ''),
+      remarks: claim.remarks || ''
+    });
+  };
+
+  const handleApproveSubmit = async (e) => {
+    e.preventDefault();
+    if (!approveClaim) return;
+    const approvedAmount = Number(approveForm.approvedAmount);
+    if (!Number.isFinite(approvedAmount) || approvedAmount <= 0 || approvedAmount > approveClaim.claimAmount) {
+      toast.error('Approved amount must be greater than zero and cannot exceed the claimed amount.');
+      return;
+    }
+    if (Math.abs(approvedAmount * 100 - Math.round(approvedAmount * 100)) >= 0.000001) {
+      toast.error('Approved amount cannot have more than 2 decimal places.');
+      return;
+    }
+    try {
+      setApproving(true);
+      await insuranceService.updateClaim(approveClaim._id, {
+        status: 'Approved',
+        approvedAmount,
+        remarks: approveForm.remarks.trim()
+      });
+      toast.success('Claim marked as Approved.');
+      setApproveClaim(null);
+      setApproveForm({ approvedAmount: '', remarks: '' });
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to approve claim.');
+    } finally {
+      setApproving(false);
     }
   };
 
@@ -132,7 +163,7 @@ const InsuranceManagement = () => {
               <button className="btn btn-sm btn-secondary" onClick={() => handleStatusUpdate(c._id, 'Under Review', c.claimAmount)}>
                 Review
               </button>
-              <button className="btn btn-sm btn-success" onClick={() => handleStatusUpdate(c._id, 'Approved', c.claimAmount)}>
+              <button className="btn btn-sm btn-success" onClick={() => handleOpenApproveModal(c)}>
                 Approve
               </button>
               <button className="btn btn-sm btn-danger" onClick={() => handleStatusUpdate(c._id, 'Rejected', c.claimAmount)}>
@@ -142,7 +173,7 @@ const InsuranceManagement = () => {
           )}
           {c.status === 'Under Review' && (
             <>
-              <button className="btn btn-sm btn-success" onClick={() => handleStatusUpdate(c._id, 'Approved', c.claimAmount)}>
+              <button className="btn btn-sm btn-success" onClick={() => handleOpenApproveModal(c)}>
                 Approve
               </button>
               <button className="btn btn-sm btn-danger" onClick={() => handleStatusUpdate(c._id, 'Rejected', c.claimAmount)}>
@@ -233,6 +264,58 @@ const InsuranceManagement = () => {
           <div className="d-flex justify-content-end gap-2 mt-4">
             <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
             <button type="submit" className="btn-primary-custom">Submit Claim</button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={!!approveClaim}
+        onClose={() => setApproveClaim(null)}
+        title={`Approve Insurance Claim • ${approveClaim?.claimNumber || ''}`}
+        maxWidth="500px"
+      >
+        <form onSubmit={handleApproveSubmit}>
+          <div className="mb-3 p-2.5 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.82rem' }}>
+            <div><strong>Patient:</strong> {approveClaim?.patient?.name || 'Patient'}</div>
+            <div><strong>Provider:</strong> {approveClaim?.providerName} ({approveClaim?.policyNumber})</div>
+            <div><strong>Claimed Amount:</strong> ₹{approveClaim?.claimAmount?.toLocaleString('en-IN')}</div>
+          </div>
+
+          <div className="mb-3">
+            <label className="form-label-custom">
+              Approved Amount (₹, max ₹{approveClaim?.claimAmount?.toLocaleString('en-IN')}) *
+            </label>
+            <input
+              type="number"
+              required
+              min="0.01"
+              max={approveClaim?.claimAmount}
+              step="0.01"
+              className="form-control-custom"
+              value={approveForm.approvedAmount}
+              onChange={(e) => setApproveForm({ ...approveForm, approvedAmount: e.target.value })}
+            />
+          </div>
+
+          <div className="mb-3">
+            <label className="form-label-custom">Approval / TPA Remarks (Optional)</label>
+            <textarea
+              rows={2}
+              maxLength={500}
+              placeholder="e.g. Cashless authorization approved by TPA"
+              className="form-control-custom"
+              value={approveForm.remarks}
+              onChange={(e) => setApproveForm({ ...approveForm, remarks: e.target.value })}
+            />
+          </div>
+
+          <div className="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" onClick={() => setApproveClaim(null)} className="btn-secondary-custom">
+              Cancel
+            </button>
+            <button type="submit" disabled={approving} className="btn-primary-custom">
+              {approving ? 'Approving...' : 'Approve Claim'}
+            </button>
           </div>
         </form>
       </Modal>
