@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
-import { doctorService } from '../../services/api';
+import { doctorService, certificateService, settingService } from '../../services/api';
+import { printHospitalCertificateA4, printPrescriptionA4 } from '../../utils/printA4Document';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
@@ -21,7 +22,10 @@ import {
   MdContactPhone,
   MdLocationOn,
   MdBiotech,
-  MdAdd
+  MdAdd,
+  MdPrint,
+  MdCloudUpload,
+  MdDownload
 } from 'react-icons/md';
 
 const DoctorPatients = () => {
@@ -38,7 +42,12 @@ const DoctorPatients = () => {
   const [patientDetails, setPatientDetails] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [activeHistoryTab, setActiveHistoryTab] = useState('appointments'); // 'appointments', 'consultations', 'prescriptions'
+  const [activeHistoryTab, setActiveHistoryTab] = useState('appointments'); // 'appointments', 'consultations', 'prescriptions', 'documents'
+  const [patientDocs, setPatientDocs] = useState([]);
+  const [patientCerts, setPatientCerts] = useState([]);
+  const [hospitalSettings, setHospitalSettings] = useState(null);
+  const [docUploadForm, setDocUploadForm] = useState({ documentTitle: '', documentType: 'Other', notes: '', file: null });
+  const [uploadingDoc, setUploadingDoc] = useState(false);
 
   const fetchPatients = async () => {
     try {
@@ -63,6 +72,10 @@ const DoctorPatients = () => {
     fetchPatients();
   }, [page]);
 
+  useEffect(() => {
+    settingService.getSettings().then((r) => setHospitalSettings(r.data?.settings || null)).catch(() => {});
+  }, []);
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setPage(1);
@@ -75,17 +88,67 @@ const DoctorPatients = () => {
     setIsModalOpen(true);
     setLoadingDetails(true);
     setPatientDetails(null);
+    setPatientDocs([]);
+    setPatientCerts([]);
     setActiveHistoryTab('appointments');
 
     try {
-      const res = await doctorService.getPatientDetails(patientId);
+      const [res, docsRes, certsRes] = await Promise.all([
+        doctorService.getPatientDetails(patientId),
+        certificateService.getDocuments({ patientId, limit: 50 }).catch(() => ({ data: { documents: [] } })),
+        certificateService.getCertificates({ patientId, limit: 50 }).catch(() => ({ data: { certificates: [] } }))
+      ]);
       if (res.data?.success) {
         setPatientDetails(res.data);
       }
+      setPatientDocs(docsRes.data?.documents || []);
+      setPatientCerts(certsRes.data?.certificates || []);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Access denied or error loading patient medical record.');
     } finally {
       setLoadingDetails(false);
+    }
+  };
+
+  const handleDoctorUploadDoc = async (e) => {
+    e.preventDefault();
+    if (uploadingDoc || !selectedPatientId) return;
+    if (!docUploadForm.documentTitle.trim() || !docUploadForm.file) {
+      return toast.warning('Document title and file are required.');
+    }
+    try {
+      setUploadingDoc(true);
+      const fd = new FormData();
+      fd.append('patientId', selectedPatientId);
+      fd.append('documentTitle', docUploadForm.documentTitle.trim());
+      fd.append('documentType', docUploadForm.documentType);
+      fd.append('notes', docUploadForm.notes);
+      fd.append('documentFile', docUploadForm.file);
+      await certificateService.uploadDocument(fd);
+      toast.success('Document uploaded to patient vault.');
+      setDocUploadForm({ documentTitle: '', documentType: 'Other', notes: '', file: null });
+      const docsRes = await certificateService.getDocuments({ patientId: selectedPatientId, limit: 50 });
+      setPatientDocs(docsRes.data?.documents || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload document.');
+    } finally {
+      setUploadingDoc(false);
+    }
+  };
+
+  const handleDownloadPatientDoc = async (docItem) => {
+    try {
+      const res = await certificateService.downloadDocument(docItem._id);
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', docItem.fileName || 'patient-document');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error('Failed to download document.');
     }
   };
 
@@ -405,6 +468,13 @@ const DoctorPatients = () => {
               >
                 Prescriptions ({patientDetails.prescriptions?.length || 0})
               </button>
+              <button
+                onClick={() => setActiveHistoryTab('documents')}
+                className={`btn btn-sm ${activeHistoryTab === 'documents' ? 'btn-primary-custom' : 'btn-light-custom'}`}
+                style={{ fontSize: '0.8rem' }}
+              >
+                Docs & Letters ({patientDocs.length + patientCerts.length})
+              </button>
             </div>
 
             {/* TAB 1: Appointments History */}
@@ -501,9 +571,19 @@ const DoctorPatients = () => {
                         <strong style={{ color: 'var(--primary-blue)', fontSize: '0.9rem' }}>
                           Diagnosis: {rx.diagnosis}
                         </strong>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                          {new Date(rx.createdAt).toLocaleDateString()}
-                        </span>
+                        <div className="d-flex align-items-center gap-2">
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                            {new Date(rx.createdAt).toLocaleDateString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => printPrescriptionA4({ prescription: rx, hospitalSettings })}
+                            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+                            style={{ fontSize: '0.72rem', fontWeight: 700, color: '#059669' }}
+                          >
+                            <MdPrint size={14} /> Print Rx
+                          </button>
+                        </div>
                       </div>
 
                       <div className="custom-table-container mb-2">
@@ -539,6 +619,119 @@ const DoctorPatients = () => {
                     </div>
                   ))
                 )}
+              </div>
+            )}
+
+            {/* TAB 4: Uploaded Documents & Hospital Letters */}
+            {activeHistoryTab === 'documents' && (
+              <div className="d-flex flex-column gap-3">
+                <form onSubmit={handleDoctorUploadDoc} className="p-3 rounded border" style={{ backgroundColor: '#F8FAFC' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: '0.6rem', color: '#0F172A' }}>
+                    <MdCloudUpload className="me-1" /> Upload Report / Medical Paper to Patient Vault
+                  </div>
+                  <div className="row g-2 align-items-end">
+                    <div className="col-12 col-md-4">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Document Title (e.g. ECG Scan)"
+                        value={docUploadForm.documentTitle}
+                        onChange={(e) => setDocUploadForm({ ...docUploadForm, documentTitle: e.target.value })}
+                        className="form-control form-control-sm"
+                      />
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <select
+                        value={docUploadForm.documentType}
+                        onChange={(e) => setDocUploadForm({ ...docUploadForm, documentType: e.target.value })}
+                        className="form-select form-select-sm"
+                      >
+                        <option value="Lab Report">Lab Report</option>
+                        <option value="Radiology / Scan">Radiology / Scan</option>
+                        <option value="Prescription">Prescription</option>
+                        <option value="Refer Letter">Refer Letter</option>
+                        <option value="Consent Form">Consent Form</option>
+                        <option value="Discharge Summary">Discharge Summary</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <input
+                        type="file"
+                        required
+                        accept=".pdf,.png,.jpg,.jpeg,.webp"
+                        onChange={(e) => setDocUploadForm({ ...docUploadForm, file: e.target.files?.[0] || null })}
+                        className="form-control form-control-sm"
+                      />
+                    </div>
+                    <div className="col-12 col-md-2">
+                      <button type="submit" disabled={uploadingDoc} className="btn btn-sm btn-primary-custom w-100">
+                        {uploadingDoc ? 'Uploading...' : 'Upload'}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                {patientCerts.length > 0 && (
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#0F766E', marginBottom: '0.4rem' }}>
+                      ISSUED CERTIFICATES & LETTERS ({patientCerts.length})
+                    </div>
+                    <div className="d-flex flex-column gap-2">
+                      {patientCerts.map((c) => (
+                        <div key={c._id} className="p-2 px-3 rounded border d-flex justify-content-between align-items-center bg-white">
+                          <div>
+                            <strong style={{ fontSize: '0.84rem' }}>{c.certificateType}</strong>{' '}
+                            <span className="font-monospace" style={{ fontSize: '0.76rem', color: '#64748B' }}>({c.certificateNumber})</span>
+                            <div style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                              Issued: {new Date(c.issuedDate || c.createdAt).toLocaleDateString('en-IN')}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => printHospitalCertificateA4({ certificate: c, hospitalSettings })}
+                            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+                            style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669' }}
+                          >
+                            <MdPrint size={14} /> Print A4
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#1D4ED8', marginBottom: '0.4rem' }}>
+                    UPLOADED PATIENT DOCUMENTS ({patientDocs.length})
+                  </div>
+                  {patientDocs.length === 0 ? (
+                    <div className="text-center py-3 text-secondary" style={{ fontSize: '0.84rem' }}>
+                      No documents uploaded for this patient yet.
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-2">
+                      {patientDocs.map((d) => (
+                        <div key={d._id} className="p-2 px-3 rounded border d-flex justify-content-between align-items-center bg-white">
+                          <div>
+                            <strong style={{ fontSize: '0.84rem' }}>{d.documentTitle}</strong>
+                            <div style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                              {d.documentType} • {d.fileName} • {new Date(d.recordDate || d.createdAt).toLocaleDateString('en-IN')}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadPatientDoc(d)}
+                            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+                            style={{ fontSize: '0.75rem', fontWeight: 700, color: '#1D4ED8' }}
+                          >
+                            <MdDownload size={14} /> Download
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

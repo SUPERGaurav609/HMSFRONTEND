@@ -32,9 +32,12 @@ const DoctorLabRequests = () => {
   // Order modal
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [eligibleSpecialists, setEligibleSpecialists] = useState([]);
+  const [loadingSpecialists, setLoadingSpecialists] = useState(false);
   const [formData, setFormData] = useState({
     patientId: '',
     testId: '',
+    assignedStaff: '',
     priority: 'Normal',
     clinicalNotes: ''
   });
@@ -77,6 +80,36 @@ const DoctorLabRequests = () => {
     }
   }, [location.state]);
 
+  useEffect(() => {
+    if (!formData.testId) {
+      setEligibleSpecialists([]);
+      setFormData((prev) => ({ ...prev, assignedStaff: '' }));
+      return;
+    }
+
+    let mounted = true;
+    setLoadingSpecialists(true);
+    setFormData((prev) => ({ ...prev, assignedStaff: '' }));
+
+    labService
+      .getEligibleSpecialists({ testId: formData.testId })
+      .then((res) => {
+        if (mounted) {
+          setEligibleSpecialists(res.data?.specialists || []);
+        }
+      })
+      .catch(() => {
+        if (mounted) setEligibleSpecialists([]);
+      })
+      .finally(() => {
+        if (mounted) setLoadingSpecialists(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [formData.testId]);
+
   const handleOrderSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -85,15 +118,25 @@ const DoctorLabRequests = () => {
         title: 'Validation Notice'
       });
     }
+    if (eligibleSpecialists.length === 0) {
+      return toast.error('No Lab Specialist is assigned for this diagnostic test yet. Ask Hospital Admin to configure one first.', {
+        title: 'Lab Specialist Required'
+      });
+    }
+    if (!formData.assignedStaff) {
+      return toast.warning('Please select an assigned Lab Specialist to route this test order.', {
+        title: 'Lab Specialist Required'
+      });
+    }
 
     setSubmitting(true);
     try {
       await labService.createRequest(formData);
       setIsOrderModalOpen(false);
-      toast.success('Laboratory investigation ordered successfully.', {
+      toast.success('Laboratory investigation ordered and routed to selected Lab Specialist.', {
         title: 'Order Submitted'
       });
-      setFormData((prev) => ({ ...prev, testId: '', clinicalNotes: '' }));
+      setFormData((prev) => ({ ...prev, testId: '', assignedStaff: '', clinicalNotes: '' }));
       fetchLabData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Error ordering test.', {
@@ -155,6 +198,11 @@ const DoctorLabRequests = () => {
           <div style={{ fontSize: '0.72rem', color: 'var(--primary-blue)', fontFamily: 'monospace' }}>
             {r.labTest?.testCode} • {r.labTest?.category}
           </div>
+          {r.assignedStaff?.name && (
+            <div style={{ fontSize: '0.72rem', color: '#B45309', fontWeight: 600 }}>
+              Lab: {r.assignedStaff.name}
+            </div>
+          )}
         </div>
       )
     },
@@ -287,6 +335,47 @@ const DoctorLabRequests = () => {
             )}
           </div>
 
+          {formData.testId && (
+            <div className="mb-3">
+              <label className="form-label-custom">
+                Assign Lab Specialist <span className="req-star" style={{ color: '#ef4444' }}>*</span>
+              </label>
+              {loadingSpecialists ? (
+                <div className="p-2 rounded border bg-light text-muted" style={{ fontSize: '0.82rem' }}>
+                  Finding authorized Lab Specialists for this test...
+                </div>
+              ) : eligibleSpecialists.length === 0 ? (
+                <div
+                  className="p-3 rounded"
+                  style={{
+                    backgroundColor: '#FEF2F2',
+                    border: '1px solid #FECACA',
+                    color: '#991B1B',
+                    fontSize: '0.82rem',
+                    fontWeight: 600
+                  }}
+                >
+                  Is diagnostic test ({selectedTestObj?.testName} / {selectedTestObj?.category}) ke liye abhi koi Lab Specialist assign nahi hai.
+                  Pehle Hospital Admin se <strong>Admin → Laboratory</strong> ya <strong>User Management</strong> mein jaakar is test ke liye Lab Specialist banane / assign karne ko kahein.
+                </div>
+              ) : (
+                <select
+                  required
+                  value={formData.assignedStaff}
+                  onChange={(e) => setFormData({ ...formData, assignedStaff: e.target.value })}
+                  className="form-select-custom"
+                >
+                  <option value="">-- Select Lab Specialist --</option>
+                  {eligibleSpecialists.map((spec) => (
+                    <option key={spec._id} value={spec._id}>
+                      {spec.name} ({spec.email})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           <div className="mb-3">
             <label className="form-label-custom">Priority</label>
             <select
@@ -320,7 +409,11 @@ const DoctorLabRequests = () => {
             >
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="btn-primary-custom">
+            <button
+              type="submit"
+              disabled={submitting || (Boolean(formData.testId) && (loadingSpecialists || eligibleSpecialists.length === 0))}
+              className="btn-primary-custom"
+            >
               {submitting ? 'Submitting...' : 'Submit Test Order'}
             </button>
           </div>

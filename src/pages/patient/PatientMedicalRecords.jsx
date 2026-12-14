@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { medicalRecordService, prescriptionService } from '../../services/api';
+import { medicalRecordService, prescriptionService, certificateService, settingService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
-import { printPrescriptionA4 } from '../../utils/printA4Document';
+import { printPrescriptionA4, printHospitalCertificateA4 } from '../../utils/printA4Document';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -17,16 +17,21 @@ import {
   IoEyeOutline,
   IoCheckmarkCircleOutline,
   IoTimeOutline,
-  IoRefreshOutline
+  IoRefreshOutline,
+  IoDownloadOutline,
+  IoFolderOpenOutline
 } from 'react-icons/io5';
 import { RiMedicineBottleLine, RiHospitalLine } from 'react-icons/ri';
 import config from '../../config/appConfig';
 
 const PatientMedicalRecords = () => {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('records'); // 'records' | 'prescriptions'
+  const [activeTab, setActiveTab] = useState('records'); // 'records' | 'prescriptions' | 'certificates' | 'documents'
   const [records, setRecords] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
+  const [certificates, setCertificates] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [hospitalSettings, setHospitalSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -37,18 +42,40 @@ const PatientMedicalRecords = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [recRes, rxRes] = await Promise.all([
+      const [recRes, rxRes, certsRes, docsRes, settingsRes] = await Promise.all([
         medicalRecordService.getRecords(),
-        prescriptionService.getPrescriptions()
+        prescriptionService.getPrescriptions(),
+        certificateService.getCertificates({ limit: 50 }).catch(() => ({ data: { certificates: [] } })),
+        certificateService.getDocuments({ limit: 50 }).catch(() => ({ data: { documents: [] } })),
+        settingService.getSettings().catch(() => ({ data: { settings: null } }))
       ]);
       setRecords(recRes.data.records || []);
       setPrescriptions(rxRes.data.prescriptions || []);
+      setCertificates(certsRes.data?.certificates || []);
+      setDocuments(docsRes.data?.documents || []);
+      setHospitalSettings(settingsRes.data?.settings || null);
     } catch (err) {
       toast.error('Failed to fetch your confidential medical vault data.', {
         title: 'Network Notice'
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDownloadDocument = async (docItem) => {
+    try {
+      const res = await certificateService.downloadDocument(docItem._id);
+      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', docItem.fileName || 'medical-document');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error('Could not download medical document.');
     }
   };
 
@@ -125,6 +152,20 @@ const PatientMedicalRecords = () => {
           style={{ fontSize: '0.88rem', fontWeight: 650 }}
         >
           <IoMedkitOutline size={18} /> Official Prescriptions ({prescriptions.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('certificates')}
+          className={activeTab === 'certificates' ? 'btn-primary-custom' : 'btn-secondary-custom'}
+          style={{ fontSize: '0.88rem', fontWeight: 650 }}
+        >
+          <IoDocumentTextOutline size={18} /> Hospital Certificates & Letters ({certificates.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('documents')}
+          className={activeTab === 'documents' ? 'btn-primary-custom' : 'btn-secondary-custom'}
+          style={{ fontSize: '0.88rem', fontWeight: 650 }}
+        >
+          <IoFolderOpenOutline size={18} /> Uploaded Documents ({documents.length})
         </button>
       </div>
 
@@ -233,7 +274,7 @@ const PatientMedicalRecords = () => {
             ))
           )}
         </div>
-      ) : (
+      ) : activeTab === 'prescriptions' ? (
         <div className="d-flex flex-column gap-4">
           {filteredPrescriptions.length === 0 ? (
             <GlassCard className="p-5 text-center text-secondary">
@@ -379,6 +420,93 @@ const PatientMedicalRecords = () => {
                 </div>
               </div>
             ))
+          )}
+        </div>
+      ) : activeTab === 'certificates' ? (
+        <div className="d-flex flex-column gap-3">
+          {certificates.length === 0 ? (
+            <GlassCard className="p-5 text-center text-secondary">
+              No discharge letters, referral letters, or hospital certificates have been issued yet.
+            </GlassCard>
+          ) : (
+            certificates
+              .filter((c) => {
+                if (!search.trim()) return true;
+                const t = search.toLowerCase();
+                return (
+                  c.certificateType?.toLowerCase().includes(t) ||
+                  c.certificateNumber?.toLowerCase().includes(t) ||
+                  c.doctorName?.toLowerCase().includes(t)
+                );
+              })
+              .map((c) => (
+                <GlassCard key={c._id} className="p-4">
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                      <span className="font-monospace fw-bold me-2" style={{ fontSize: '0.8rem', color: '#0369A1' }}>
+                        {c.certificateNumber}
+                      </span>
+                      <StatusBadge status={c.status} />
+                      <h5 style={{ margin: '0.35rem 0 0.2rem', fontWeight: 800, color: '#0F172A' }}>
+                        {c.certificateType}
+                      </h5>
+                      <div style={{ fontSize: '0.82rem', color: '#64748B' }}>
+                        Issued on {new Date(c.issuedDate || c.createdAt).toLocaleDateString('en-IN')} • Attending Doctor: {c.doctorName || c.doctor?.name || 'Hospital Physician'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => printHospitalCertificateA4({ certificate: c, hospitalSettings })}
+                      className="btn-primary-custom d-flex align-items-center gap-2"
+                    >
+                      <IoPrintOutline size={17} /> Print / Download A4
+                    </button>
+                  </div>
+                </GlassCard>
+              ))
+          )}
+        </div>
+      ) : (
+        <div className="d-flex flex-column gap-3">
+          {documents.length === 0 ? (
+            <GlassCard className="p-5 text-center text-secondary">
+              No external scanned papers or medical documents have been uploaded to your vault yet.
+            </GlassCard>
+          ) : (
+            documents
+              .filter((d) => {
+                if (!search.trim()) return true;
+                const t = search.toLowerCase();
+                return (
+                  d.documentTitle?.toLowerCase().includes(t) ||
+                  d.documentType?.toLowerCase().includes(t) ||
+                  d.fileName?.toLowerCase().includes(t)
+                );
+              })
+              .map((d) => (
+                <GlassCard key={d._id} className="p-4">
+                  <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.5rem', borderRadius: '6px', backgroundColor: '#F1F5F9', color: '#334155' }}>
+                        {d.documentType}
+                      </span>
+                      <h5 style={{ margin: '0.4rem 0 0.2rem', fontWeight: 800, color: '#0F172A' }}>
+                        {d.documentTitle}
+                      </h5>
+                      <div style={{ fontSize: '0.82rem', color: '#64748B' }}>
+                        {d.fileName} • Uploaded on {new Date(d.recordDate || d.createdAt).toLocaleDateString('en-IN')}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadDocument(d)}
+                      className="btn-secondary-custom d-flex align-items-center gap-2"
+                    >
+                      <IoDownloadOutline size={17} /> Download File
+                    </button>
+                  </div>
+                </GlassCard>
+              ))
           )}
         </div>
       )}

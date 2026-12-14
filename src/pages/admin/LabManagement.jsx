@@ -12,6 +12,7 @@ import CredentialsSuccessModal from '../../components/common/CredentialsSuccessM
 import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
 import RequestQuotaModal from '../../components/common/RequestQuotaModal';
+import LabScopeSelector from '../../components/common/LabScopeSelector';
 import { generateStrongPassword, copyToClipboard } from '../../utils/passwordGenerator';
 import {
   handlePhoneInput,
@@ -104,7 +105,9 @@ const LabManagement = () => {
     name: '',
     email: '',
     phone: '',
-    password: ''
+    password: '',
+    assignedLabCategories: [],
+    assignedLabTests: []
   });
   const [createdLabCredentials, setCreatedLabCredentials] = useState(null);
   const [isLabCredentialsModalOpen, setIsLabCredentialsModalOpen] = useState(false);
@@ -114,7 +117,9 @@ const LabManagement = () => {
       name: '',
       email: '',
       phone: '',
-      password: generateStrongPassword('Lab')
+      password: generateStrongPassword('Lab'),
+      assignedLabCategories: [],
+      assignedLabTests: []
     });
     setShowLabPass(true);
     setIsAddLabUserModalOpen(true);
@@ -145,6 +150,11 @@ const LabManagement = () => {
         title: 'Weak Password'
       });
     }
+    if (!newLabUser.assignedLabCategories?.length && !newLabUser.assignedLabTests?.length) {
+      return toast.warning('Please assign at least one Diagnostic Category or Test for this Lab Specialist.', {
+        title: 'Lab Scope Required'
+      });
+    }
 
     setSubmitting(true);
     try {
@@ -153,7 +163,9 @@ const LabManagement = () => {
         email: newLabUser.email,
         phone: newLabUser.phone,
         password: newLabUser.password,
-        role: 'lab'
+        role: 'lab',
+        assignedLabCategories: newLabUser.assignedLabCategories || [],
+        assignedLabTests: newLabUser.assignedLabTests || []
       });
 
       setIsAddLabUserModalOpen(false);
@@ -354,13 +366,20 @@ const LabManagement = () => {
     if (selectedSpecialist.phone && !isValidOptionalPhone(selectedSpecialist.phone)) {
       return toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Mobile Number' });
     }
+    if (!selectedSpecialist.assignedLabCategories?.length && !selectedSpecialist.assignedLabTests?.length) {
+      return toast.warning('Please assign at least one Diagnostic Category or Test for this Lab Specialist.', {
+        title: 'Lab Scope Required'
+      });
+    }
     setSubmitting(true);
     try {
       await userService.updateUser(selectedSpecialist._id, {
         name: selectedSpecialist.name,
         phone: selectedSpecialist.phone,
         status: selectedSpecialist.status,
-        role: 'lab'
+        role: 'lab',
+        assignedLabCategories: selectedSpecialist.assignedLabCategories || [],
+        assignedLabTests: (selectedSpecialist.assignedLabTests || []).map((t) => (typeof t === 'object' ? t._id : t))
       });
       setIsEditSpecialistModalOpen(false);
       toast.success('Specialist details updated successfully.', {
@@ -1160,9 +1179,48 @@ const LabManagement = () => {
                     </div>
                   </div>
 
-                  <div className="d-flex justify-content-between align-items-center mb-3" style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                  <div className="d-flex justify-content-between align-items-center mb-2" style={{ fontSize: '0.74rem', color: '#64748B' }}>
                     <span className="font-monospace">ID: {s._id ? s._id.substring(18).toUpperCase() : ''}</span>
                     <span>Joined: {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : 'N/A'}</span>
+                  </div>
+
+                  {/* Assigned Categories & Tests Pills */}
+                  <div className="d-flex flex-wrap gap-1 mb-3">
+                    {(s.assignedLabCategories || []).map((cat) => (
+                      <span
+                        key={cat}
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          padding: '0.15rem 0.45rem',
+                          borderRadius: '4px',
+                          backgroundColor: '#FEF3C7',
+                          color: '#92400E'
+                        }}
+                      >
+                        {cat}
+                      </span>
+                    ))}
+                    {(s.assignedLabTests || []).map((t) => (
+                      <span
+                        key={t._id || t}
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          padding: '0.15rem 0.45rem',
+                          borderRadius: '4px',
+                          backgroundColor: '#E0F2FE',
+                          color: '#0369A1'
+                        }}
+                      >
+                        {t.testName || t.testCode || 'Assigned Test'}
+                      </span>
+                    ))}
+                    {(!s.assignedLabCategories?.length && !s.assignedLabTests?.length) && (
+                      <span style={{ fontSize: '0.72rem', color: '#EF4444', fontWeight: 600 }}>
+                        No tests/categories assigned yet
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -1183,7 +1241,11 @@ const LabManagement = () => {
                     label="Edit"
                     size="sm"
                     onClick={() => {
-                      setSelectedSpecialist({ ...s });
+                      setSelectedSpecialist({
+                        ...s,
+                        assignedLabCategories: s.assignedLabCategories || [],
+                        assignedLabTests: (s.assignedLabTests || []).map((t) => (typeof t === 'object' ? t._id : t))
+                      });
                       setIsEditSpecialistModalOpen(true);
                     }}
                   />
@@ -1647,7 +1709,7 @@ const LabManagement = () => {
         isOpen={isAddLabUserModalOpen}
         onClose={() => setIsAddLabUserModalOpen(false)}
         title="Provision Laboratory Specialist Account"
-        maxWidth="600px"
+        maxWidth="700px"
       >
         <form onSubmit={handleCreateLabUser}>
           <div className="row g-3">
@@ -1737,6 +1799,16 @@ const LabManagement = () => {
                 Password automatically generated with strong entropy. Copy or share it after creation.
               </small>
             </div>
+
+            <div className="col-12">
+              <LabScopeSelector
+                testsList={tests}
+                selectedCategories={newLabUser.assignedLabCategories || []}
+                selectedTestIds={newLabUser.assignedLabTests || []}
+                onChangeCategories={(cats) => setNewLabUser({ ...newLabUser, assignedLabCategories: cats })}
+                onChangeTestIds={(ids) => setNewLabUser({ ...newLabUser, assignedLabTests: ids })}
+              />
+            </div>
           </div>
 
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
@@ -1801,7 +1873,7 @@ const LabManagement = () => {
           isOpen={isEditSpecialistModalOpen}
           onClose={() => setIsEditSpecialistModalOpen(false)}
           title={`Edit Specialist: ${selectedSpecialist.name}`}
-          maxWidth="550px"
+          maxWidth="680px"
         >
           <form onSubmit={handleUpdateSpecialist}>
             <div className="row g-3">
@@ -1849,6 +1921,20 @@ const LabManagement = () => {
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
+              </div>
+
+              <div className="col-12">
+                <LabScopeSelector
+                  testsList={tests}
+                  selectedCategories={selectedSpecialist.assignedLabCategories || []}
+                  selectedTestIds={selectedSpecialist.assignedLabTests || []}
+                  onChangeCategories={(cats) =>
+                    setSelectedSpecialist({ ...selectedSpecialist, assignedLabCategories: cats })
+                  }
+                  onChangeTestIds={(ids) =>
+                    setSelectedSpecialist({ ...selectedSpecialist, assignedLabTests: ids })
+                  }
+                />
               </div>
             </div>
 

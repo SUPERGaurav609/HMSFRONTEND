@@ -37,6 +37,7 @@ import HospitalSettings from './pages/admin/HospitalSettings';
 import AdminProfilePage from './pages/admin/AdminProfilePage';
 import AdminQuotaTrackingPage from './pages/admin/AdminQuotaTrackingPage';
 import DriverManagement from './pages/admin/DriverManagement';
+import CertificateManagement from './pages/admin/CertificateManagement';
 
 // Super Admin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
@@ -81,6 +82,10 @@ import NurseProfile from './pages/nurse/NurseProfile';
 // Driver Pages
 import DriverDashboard from './pages/driver/DriverDashboard';
 import DriverProfile from './pages/driver/DriverProfile';
+
+// Staff Pages
+import StaffDashboard from './pages/staff/StaffDashboard';
+import StaffProfilePage from './pages/staff/StaffProfilePage';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
 import LoadingSpinner from './components/common/LoadingSpinner';
@@ -238,6 +243,7 @@ function App() {
           }
         />
         <Route path="reports" element={<ReportsSettings />} />
+        <Route path="certificates" element={<CertificateManagement />} />
         <Route path="quota-requests" element={<AdminQuotaTrackingPage />} />
         <Route
           path="settings"
@@ -329,6 +335,24 @@ function App() {
       >
         <Route path="dashboard" element={<DriverDashboard />} />
         <Route path="profile" element={<DriverProfile />} />
+      </Route>
+
+      {/* Front-Desk / Counter Staff Module */}
+      <Route
+        path="/staff"
+        element={
+          <ProtectedRoute allowedRoles={['staff']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="dashboard" element={<StaffDashboard />} />
+        <Route path="patients" element={<PatientManagement />} />
+        <Route path="opd" element={<AppointmentManagement />} />
+        <Route path="ipd" element={<BedManagement />} />
+        <Route path="certificates" element={<CertificateManagement />} />
+        <Route path="billing" element={<BillingManagement />} />
+        <Route path="profile" element={<StaffProfilePage />} />
       </Route>
 
       {/* 404 Fallback */}

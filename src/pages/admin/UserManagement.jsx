@@ -14,6 +14,7 @@ import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
 import SearchableSelect from '../../components/common/SearchableSelect';
 import RequestQuotaModal from '../../components/common/RequestQuotaModal';
+import LabScopeSelector from '../../components/common/LabScopeSelector';
 import {
   IoAddOutline,
   IoSearchOutline,
@@ -114,7 +115,9 @@ const UserManagement = () => {
     department: '',
     roomNumber: 'OPD-101',
     gender: 'Male',
-    bloodGroup: 'O+'
+    bloodGroup: 'O+',
+    assignedLabCategories: [],
+    assignedLabTests: []
   });
 
   // Fetch departments and hospital rooms for doctor creation
@@ -212,6 +215,8 @@ const UserManagement = () => {
         ? 'Lab'
         : newUser.role === 'nurse'
         ? 'Nur'
+        : newUser.role === 'staff'
+        ? 'Stf'
         : newUser.role === 'driver'
         ? 'Drv'
         : newUser.role === 'admin'
@@ -237,6 +242,8 @@ const UserManagement = () => {
         ? 'doc'
         : defaultCreateRole === 'lab'
         ? 'lab'
+        : defaultCreateRole === 'staff'
+        ? 'stf'
         : defaultCreateRole === 'driver'
         ? 'drv'
         : 'pat';
@@ -254,7 +261,9 @@ const UserManagement = () => {
       department: departments[0]?.name || 'General OPD',
       roomNumber: availableRooms.length > 0 ? '' : 'OPD-101',
       gender: 'Male',
-      bloodGroup: 'O+'
+      bloodGroup: 'O+',
+      assignedLabCategories: [],
+      assignedLabTests: []
     });
     setShowAddPassword(true);
     setIsAddModalOpen(true);
@@ -269,6 +278,14 @@ const UserManagement = () => {
     if (!newUser.password || newUser.password.length < 6) {
       return toast.warning('Password must be at least 6 characters long.', {
         title: 'Weak Password'
+      });
+    }
+    if (
+      newUser.role === 'lab' &&
+      (!newUser.assignedLabCategories?.length && !newUser.assignedLabTests?.length)
+    ) {
+      return toast.warning('Please assign at least one Diagnostic Category or Test for this Lab Specialist.', {
+        title: 'Lab Scope Required'
       });
     }
 
@@ -316,13 +333,27 @@ const UserManagement = () => {
     if (selectedUser.phone && !isValidOptionalPhone(selectedUser.phone)) {
       return toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Mobile Number' });
     }
+    if (
+      selectedUser.role === 'lab' &&
+      (!selectedUser.assignedLabCategories?.length && !selectedUser.assignedLabTests?.length)
+    ) {
+      return toast.warning('Please assign at least one Diagnostic Category or Test for this Lab Specialist.', {
+        title: 'Lab Scope Required'
+      });
+    }
     setSubmitting(true);
     try {
       await userService.updateUser(selectedUser._id, {
         name: selectedUser.name,
         phone: selectedUser.phone,
         status: selectedUser.status,
-        role: selectedUser.role
+        role: selectedUser.role,
+        ...(selectedUser.role === 'lab'
+          ? {
+              assignedLabCategories: selectedUser.assignedLabCategories || [],
+              assignedLabTests: (selectedUser.assignedLabTests || []).map((t) => (typeof t === 'object' ? t._id : t))
+            }
+          : {})
       });
       setIsEditModalOpen(false);
       toast.success('User details updated successfully.', {
@@ -472,7 +503,11 @@ const UserManagement = () => {
             title="Edit User Profile"
             size="sm"
             onClick={() => {
-              setSelectedUser(u);
+              setSelectedUser({
+                ...u,
+                assignedLabCategories: u.assignedLabCategories || [],
+                assignedLabTests: (u.assignedLabTests || []).map((t) => (typeof t === 'object' ? t._id : t))
+              });
               setIsEditModalOpen(true);
             }}
           />
@@ -527,6 +562,7 @@ const UserManagement = () => {
           { key: 'patient', label: 'Patients', icon: IoPeopleOutline, visible: canCreatePatients },
           { key: 'lab', label: 'Lab Specialists', icon: IoFlaskOutline, visible: canCreateStaffs },
           { key: 'nurse', label: 'Nurses', icon: IoPeopleOutline, visible: canCreateStaffs },
+          { key: 'staff', label: 'Counter Staff', icon: IoPeopleOutline, visible: canCreateStaffs },
           { key: 'driver', label: 'Drivers', icon: IoCarOutline, visible: canCreateDrivers }
         ]
           .filter((filter) => filter.visible)
@@ -592,6 +628,7 @@ const UserManagement = () => {
               {canCreatePatients && <option value="patient">Patients Only</option>}
               {canCreateStaffs && <option value="lab">Lab Staff Only</option>}
               {canCreateStaffs && <option value="nurse">Nursing Staff Only</option>}
+              {canCreateStaffs && <option value="staff">Counter Staff Only</option>}
               {canCreateDrivers && <option value="driver">Drivers Only</option>}
             </select>
           </div>
@@ -759,6 +796,8 @@ const UserManagement = () => {
                             ? 'Lab Specialist'
                             : u.role === 'nurse'
                             ? 'Nursing Staff'
+                            : u.role === 'staff'
+                            ? 'Counter Staff'
                             : u.role === 'driver'
                             ? 'Ambulance Driver'
                             : u.role}
@@ -803,7 +842,11 @@ const UserManagement = () => {
                     label="Edit"
                     size="sm"
                     onClick={() => {
-                      setSelectedUser(u);
+                      setSelectedUser({
+                        ...u,
+                        assignedLabCategories: u.assignedLabCategories || [],
+                        assignedLabTests: (u.assignedLabTests || []).map((t) => (typeof t === 'object' ? t._id : t))
+                      });
                       setIsEditModalOpen(true);
                     }}
                   />
@@ -894,6 +937,8 @@ const UserManagement = () => {
                       ? 'Lab'
                       : role === 'nurse'
                       ? 'Nur'
+                      : role === 'staff'
+                      ? 'Stf'
                       : role === 'driver'
                       ? 'Drv'
                       : 'Pat';
@@ -909,6 +954,7 @@ const UserManagement = () => {
                 {canCreatePatients && <option value="patient">Patient</option>}
                 {canCreateStaffs && <option value="lab">Laboratory Specialist</option>}
                 {canCreateStaffs && <option value="nurse">Nursing Staff</option>}
+                {canCreateStaffs && <option value="staff">Front-Desk / Counter Staff</option>}
                 {canCreateDrivers && <option value="driver">Driver / Ambulance Driver</option>}
               </select>
             </div>
@@ -1146,6 +1192,17 @@ const UserManagement = () => {
                 </div>
               </>
             )}
+
+            {newUser.role === 'lab' && (
+              <div className="col-12">
+                <LabScopeSelector
+                  selectedCategories={newUser.assignedLabCategories || []}
+                  selectedTestIds={newUser.assignedLabTests || []}
+                  onChangeCategories={(cats) => setNewUser({ ...newUser, assignedLabCategories: cats })}
+                  onChangeTestIds={(ids) => setNewUser({ ...newUser, assignedLabTests: ids })}
+                />
+              </div>
+            )}
           </div>
 
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
@@ -1223,9 +1280,23 @@ const UserManagement = () => {
                   <option value="doctor">Doctor</option>
                   <option value="patient">Patient</option>
                   <option value="lab">Lab Staff</option>
+                  <option value="nurse">Nurse</option>
+                  <option value="staff">Counter Staff</option>
+                  <option value="driver">Driver</option>
                 </select>
               </div>
             </div>
+
+            {selectedUser.role === 'lab' && (
+              <div className="mb-3">
+                <LabScopeSelector
+                  selectedCategories={selectedUser.assignedLabCategories || []}
+                  selectedTestIds={selectedUser.assignedLabTests || []}
+                  onChangeCategories={(cats) => setSelectedUser({ ...selectedUser, assignedLabCategories: cats })}
+                  onChangeTestIds={(ids) => setSelectedUser({ ...selectedUser, assignedLabTests: ids })}
+                />
+              </div>
+            )}
 
             <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
               <button

@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { billingService, patientService } from '../../services/api';
+import { billingService, patientService, settingService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { printInvoiceReceiptA4 } from '../../utils/printA4Document';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
-import { IoAddOutline, IoSearchOutline } from 'react-icons/io5';
+import InvoiceDetailModal from '../../components/common/InvoiceDetailModal';
+import { IoAddOutline, IoSearchOutline, IoPrintOutline } from 'react-icons/io5';
 import SearchableSelect from '../../components/common/SearchableSelect';
 
 const isValidMoney = (value) => {
@@ -19,6 +21,7 @@ const BillingManagement = () => {
   const { toast } = useToast();
   const [invoices, setInvoices] = useState([]);
   const [patients, setPatients] = useState([]);
+  const [hospitalSettings, setHospitalSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -26,8 +29,14 @@ const BillingManagement = () => {
   const [submitting, setSubmitting] = useState(false);
   const [paymentModal, setPaymentModal] = useState({ open: false, invoice: null });
   const [refundModal, setRefundModal] = useState({ open: false, invoice: null });
+  const [viewInvoice, setViewInvoice] = useState(null);
   const [paymentForm, setPaymentForm] = useState({ amount: '', paymentMethod: 'Cash', reference: '', note: '' });
   const [refundForm, setRefundForm] = useState({ amount: '', paymentMethod: 'Cash', reference: '', reason: '' });
+
+  // Auto-calculated patient charges state
+  const [patientCharges, setPatientCharges] = useState([]);
+  const [selectedChargeIds, setSelectedChargeIds] = useState([]);
+  const [loadingCharges, setLoadingCharges] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
@@ -41,12 +50,14 @@ const BillingManagement = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [invRes, patRes] = await Promise.all([
+      const [invRes, patRes, setRes] = await Promise.all([
         billingService.getInvoices({ category: categoryFilter, search }),
-        patientService.getPatients({ limit: 100 })
+        patientService.getPatients({ limit: 100 }),
+        settingService.getSettings().catch(() => ({ data: { settings: null } }))
       ]);
       setInvoices(invRes.data?.invoices || []);
       setPatients(patRes.data?.patients || []);
+      setHospitalSettings(setRes.data?.settings || null);
     } catch (err) {
       toast.error('Failed to load billing invoices.');
     } finally {
@@ -57,6 +68,56 @@ const BillingManagement = () => {
   useEffect(() => {
     fetchData();
   }, [categoryFilter]);
+
+  const applySelectedChargesToForm = (chargesList, selectedIds) => {
+    const picked = chargesList.filter((c) => selectedIds.includes(c.sourceId));
+    if (picked.length === 0) {
+      setForm((prev) => ({ ...prev, amount: '', description: '' }));
+      return;
+    }
+    const totalSum = Math.round((picked.reduce((s, c) => s + Number(c.amount || 0), 0) + Number.EPSILON) * 100) / 100;
+    const kinds = [...new Set(picked.map((c) => c.kind))];
+    const autoCategory = kinds.length > 1 ? 'Consolidated' : (kinds[0] || 'OPD');
+    const autoDesc = picked.map((c) => c.label).join(' + ').slice(0, 950);
+
+    setForm((prev) => ({
+      ...prev,
+      category: autoCategory,
+      amount: String(totalSum),
+      description: autoDesc
+    }));
+  };
+
+  const handleSelectPatient = async (patientId) => {
+    setForm((prev) => ({ ...prev, patientId }));
+    setPatientCharges([]);
+    setSelectedChargeIds([]);
+    if (!patientId) {
+      setForm((prev) => ({ ...prev, amount: '', description: '' }));
+      return;
+    }
+    try {
+      setLoadingCharges(true);
+      const res = await billingService.getPatientCharges(patientId);
+      const charges = res.data?.charges || [];
+      setPatientCharges(charges);
+      const unbilledIds = charges.filter((c) => !c.alreadyBilled).map((c) => c.sourceId);
+      setSelectedChargeIds(unbilledIds);
+      applySelectedChargesToForm(charges, unbilledIds);
+    } catch (err) {
+      toast.error('Could not fetch patient pending charges automatically.');
+    } finally {
+      setLoadingCharges(false);
+    }
+  };
+
+  const toggleChargeSelection = (sourceId) => {
+    const updated = selectedChargeIds.includes(sourceId)
+      ? selectedChargeIds.filter((id) => id !== sourceId)
+      : [...selectedChargeIds, sourceId];
+    setSelectedChargeIds(updated);
+    applySelectedChargesToForm(patientCharges, updated);
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -81,9 +142,19 @@ const BillingManagement = () => {
     }
     setSubmitting(true);
     try {
-      await billingService.createInvoice(form);
+      const billedItems = patientCharges
+        .filter((c) => selectedChargeIds.includes(c.sourceId))
+        .map((c) => ({
+          kind: c.kind,
+          sourceId: c.sourceId,
+          label: c.label,
+          amount: c.amount
+        }));
+      await billingService.createInvoice({ ...form, billedItems });
       toast.success('Invoice generated.');
       setIsAddOpen(false);
+      setPatientCharges([]);
+      setSelectedChargeIds([]);
       setForm({ patientId: '', category: 'OPD', description: '', amount: '', paidAmount: '', paymentMethod: 'Cash' });
       fetchData();
     } catch (err) {
@@ -177,7 +248,39 @@ const BillingManagement = () => {
     { header: 'Invoice #', render: (i) => <strong style={{ fontFamily: 'monospace' }}>{i.invoiceNumber}</strong> },
     { header: 'Patient', render: (i) => <strong>{i.patient?.name || 'Patient'}</strong> },
     { header: 'Category', render: (i) => <span className="badge bg-light text-dark border">{i.category}</span> },
-    { header: 'Description', render: (i) => <span>{i.description}</span> },
+    {
+      header: 'Description',
+      render: (i) => (
+        <div
+          title={i.description}
+          style={{
+            maxWidth: '230px',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            fontSize: '0.84rem',
+            color: '#334155'
+          }}
+        >
+          {i.billedItems?.length > 1 && (
+            <span
+              className="me-1"
+              style={{
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                padding: '0.1rem 0.4rem',
+                borderRadius: '4px',
+                backgroundColor: '#E0F2FE',
+                color: '#0369A1'
+              }}
+            >
+              {i.billedItems.length} items
+            </span>
+          )}
+          {i.description}
+        </div>
+      )
+    },
     { header: 'Amount', render: (i) => <strong>₹{i.amount?.toLocaleString('en-IN')}</strong> },
     { header: 'Paid', render: (i) => <span className="text-success fw-bold">₹{i.paidAmount?.toLocaleString('en-IN')}</span> },
     {
@@ -192,6 +295,15 @@ const BillingManagement = () => {
       align: 'right',
       render: (i) => (
         <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
+          <ActionBtn variant="view" label="View" size="sm" onClick={() => setViewInvoice(i)} />
+          <button
+            type="button"
+            className="btn btn-sm btn-light border d-inline-flex align-items-center gap-1"
+            onClick={() => printInvoiceReceiptA4({ invoice: i, hospitalSettings })}
+            style={{ fontSize: '0.74rem', fontWeight: 700, backgroundColor: '#F0FDF4', color: '#059669', borderColor: '#A7F3D0' }}
+          >
+            <IoPrintOutline size={14} /> Print
+          </button>
           {i.status !== 'Refunded' && i.paidAmount < i.amount && (
             <button className="btn btn-sm btn-success" onClick={() => openPayment(i)}>
               Payment
@@ -239,6 +351,7 @@ const BillingManagement = () => {
           <div className="col-12 col-md-4">
             <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="form-select-custom">
               <option value="All">Category: All</option>
+              <option value="Consolidated">Consolidated</option>
               <option value="OPD">OPD</option>
               <option value="IPD">IPD</option>
               <option value="Lab">Lab</option>
@@ -251,7 +364,7 @@ const BillingManagement = () => {
         <DataTable columns={columns} data={invoices} loading={loading} emptyMessage="No invoices found." />
       </GlassCard>
 
-      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Generate Hospital Invoice" maxWidth="560px">
+      <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Generate Hospital Invoice" maxWidth="680px">
         <form onSubmit={handleCreate}>
           <div className="row g-3">
             <div className="col-12">
@@ -259,7 +372,7 @@ const BillingManagement = () => {
               <SearchableSelect
                 required
                 value={form.patientId}
-                onChange={(e) => setForm({ ...form, patientId: e.target.value })}
+                onChange={(e) => handleSelectPatient(e.target.value)}
                 placeholder="Select patient"
                 options={patients.map((p) => ({
                   value: p.user?._id,
@@ -270,14 +383,89 @@ const BillingManagement = () => {
                 emptyText="No patient found"
               />
             </div>
+
+            {form.patientId && (
+              <div className="col-12">
+                <div className="p-3 rounded" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0369A1' }}>
+                      Auto-Calculated Charges (OPD, Lab & IPD)
+                    </span>
+                    <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#0F766E' }}>
+                      {selectedChargeIds.length} item(s) selected
+                    </span>
+                  </div>
+                  {loadingCharges ? (
+                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>Fetching OPD consultations, Lab tests & IPD bed charges...</div>
+                  ) : patientCharges.length === 0 ? (
+                    <div style={{ fontSize: '0.8rem', color: '#64748B' }}>
+                      No pending OPD, Lab, or IPD bed charges found for this patient. You can enter an amount manually below.
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-1.5" style={{ maxHeight: '175px', overflowY: 'auto' }}>
+                      {patientCharges.map((ch) => {
+                        const checked = selectedChargeIds.includes(ch.sourceId);
+                        return (
+                          <label
+                            key={ch.sourceId}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '0.5rem',
+                              padding: '0.35rem 0.55rem',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              backgroundColor: checked ? '#F0FDF4' : '#FFFFFF',
+                              border: checked ? '1px solid #86EFAC' : '1px solid #E2E8F0',
+                              fontSize: '0.8rem'
+                            }}
+                          >
+                            <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleChargeSelection(ch.sourceId)}
+                              />
+                              <span style={{ fontWeight: 600, color: '#0F172A' }}>{ch.label}</span>
+                              {ch.alreadyBilled && (
+                                <span
+                                  style={{
+                                    fontSize: '0.68rem',
+                                    fontWeight: 700,
+                                    padding: '0.1rem 0.4rem',
+                                    borderRadius: '4px',
+                                    backgroundColor: '#DCFCE7',
+                                    color: '#15803D',
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                >
+                                  Billed ({ch.invoiceNumber})
+                                </span>
+                              )}
+                            </div>
+                            <strong style={{ color: '#0369A1', whiteSpace: 'nowrap' }}>
+                              ₹{Number(ch.amount || 0).toLocaleString('en-IN')}
+                            </strong>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="col-md-6">
               <label className="form-label-custom">Category</label>
               <select className="form-select-custom" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                <option value="Consolidated">Consolidated</option>
                 <option value="OPD">OPD</option>
                 <option value="IPD">IPD</option>
                 <option value="Lab">Lab</option>
                 <option value="Radiology">Radiology</option>
                 <option value="OT">OT</option>
+                <option value="Other">Other</option>
               </select>
             </div>
             <div className="col-md-6">
@@ -287,15 +475,28 @@ const BillingManagement = () => {
                 <option value="Card">Card</option>
                 <option value="UPI">UPI</option>
                 <option value="Insurance">Insurance</option>
+                <option value="Bank Transfer">Bank Transfer</option>
               </select>
             </div>
             <div className="col-md-6">
               <label className="form-label-custom">Total Amount (₹) *</label>
-              <input type="number" required min="0" className="form-control-custom" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+              <input type="number" step="0.01" required min="0" className="form-control-custom" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
             </div>
             <div className="col-md-6">
-              <label className="form-label-custom">Paid Amount (₹)</label>
-              <input type="number" min="0" className="form-control-custom" value={form.paidAmount} onChange={(e) => setForm({ ...form, paidAmount: e.target.value })} />
+              <div className="d-flex justify-content-between align-items-center">
+                <label className="form-label-custom mb-0">Paid Amount (₹)</label>
+                {Number(form.amount) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, paidAmount: String(prev.amount) }))}
+                    className="btn btn-sm btn-link p-0 text-decoration-none"
+                    style={{ fontSize: '0.74rem', fontWeight: 700, color: '#059669' }}
+                  >
+                    Pay Full (₹{form.amount})
+                  </button>
+                )}
+              </div>
+              <input type="number" step="0.01" min="0" className="form-control-custom mt-1" value={form.paidAmount} onChange={(e) => setForm({ ...form, paidAmount: e.target.value })} />
             </div>
             <div className="col-12">
               <label className="form-label-custom">Description *</label>
@@ -380,6 +581,11 @@ const BillingManagement = () => {
           </div>
         </form>
       </Modal>
+      <InvoiceDetailModal
+        invoice={viewInvoice}
+        onClose={() => setViewInvoice(null)}
+        hospitalSettings={hospitalSettings}
+      />
     </div>
   );
 };

@@ -99,6 +99,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         diagnosticItems.push({ name: 'Income & Expenses', path: '/admin/accounts', icon: MdBarChart });
         diagnosticItems.push({ name: 'Insurance Claims (TPA)', path: '/admin/insurance', icon: MdAssignment });
         diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
+        diagnosticItems.push({ name: 'Certificates & Docs', path: '/admin/certificates', icon: MdAssignment });
         if (
           perms.canManageDoctors !== false ||
           perms.canManageStaffs !== false ||
@@ -240,6 +241,26 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             title: 'My Account',
             items: [
               { name: 'Staff Profile', path: '/lab/profile', icon: MdPerson }
+            ]
+          }
+        ];
+      case 'staff':
+        return [
+          {
+            title: 'Counter Operations',
+            items: [
+              { name: 'Dashboard', path: '/staff/dashboard', icon: MdDashboard },
+              { name: 'Patient Registration', path: '/staff/patients', icon: MdPeople },
+              { name: 'OPD & Token Parcha', path: '/staff/opd', icon: MdEventNote },
+              { name: 'IPD Admit & Discharge', path: '/staff/ipd', icon: MdHotel },
+              { name: 'Certificates & Docs', path: '/staff/certificates', icon: MdAssignment },
+              { name: 'Patient Billing', path: '/staff/billing', icon: MdListAlt }
+            ]
+          },
+          {
+            title: 'My Account',
+            items: [
+              { name: 'My Profile', path: '/staff/profile', icon: MdPerson }
             ]
           }
         ];

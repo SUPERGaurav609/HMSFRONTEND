@@ -47,6 +47,9 @@ const PatientLabReports = () => {
   // Order Test Modal
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [selectedTestId, setSelectedTestId] = useState('');
+  const [selectedSpecialistId, setSelectedSpecialistId] = useState('');
+  const [eligibleSpecialists, setEligibleSpecialists] = useState([]);
+  const [loadingSpecialists, setLoadingSpecialists] = useState(false);
   const [orderNotes, setOrderNotes] = useState('');
   const [orderLoading, setOrderLoading] = useState(false);
 
@@ -79,6 +82,36 @@ const PatientLabReports = () => {
     fetchLabData();
   }, []);
 
+  useEffect(() => {
+    if (!selectedTestId) {
+      setEligibleSpecialists([]);
+      setSelectedSpecialistId('');
+      return;
+    }
+
+    let mounted = true;
+    setLoadingSpecialists(true);
+    setSelectedSpecialistId('');
+
+    labService
+      .getEligibleSpecialists({ testId: selectedTestId })
+      .then((res) => {
+        if (mounted) {
+          setEligibleSpecialists(res.data?.specialists || []);
+        }
+      })
+      .catch(() => {
+        if (mounted) setEligibleSpecialists([]);
+      })
+      .finally(() => {
+        if (mounted) setLoadingSpecialists(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [selectedTestId, isOrderModalOpen]);
+
   const handleOpenOrderModal = (testId = null) => {
     if (testId) {
       setSelectedTestId(testId);
@@ -91,14 +124,24 @@ const PatientLabReports = () => {
 
   const handleOrderLabTest = async (e) => {
     e.preventDefault();
+    if (orderLoading) return;
     if (!selectedTestId) {
       return toast.warning('Please select a diagnostic test from the catalog.', { title: 'Test Required' });
+    }
+    if (eligibleSpecialists.length === 0) {
+      return toast.error('No Lab Specialist is currently assigned for this test. Please contact the hospital desk.', {
+        title: 'Lab Specialist Unavailable'
+      });
+    }
+    if (!selectedSpecialistId) {
+      return toast.warning('Please select a Lab Specialist for this test.', { title: 'Specialist Required' });
     }
 
     try {
       setOrderLoading(true);
       await labService.createRequest({
         testId: selectedTestId,
+        assignedStaff: selectedSpecialistId,
         clinicalNotes: orderNotes,
         priority: 'Normal'
       });
@@ -545,6 +588,46 @@ const PatientLabReports = () => {
             )}
           </div>
 
+          {selectedTestId && (
+            <div className="mb-3">
+              <label className="form-label-custom">
+                Select Lab Specialist <span className="req-star" style={{ color: '#ef4444' }}>*</span>
+              </label>
+              {loadingSpecialists ? (
+                <div className="p-2 rounded border bg-light text-muted" style={{ fontSize: '0.82rem' }}>
+                  Loading available Lab Specialists for this test...
+                </div>
+              ) : eligibleSpecialists.length === 0 ? (
+                <div
+                  className="p-3 rounded"
+                  style={{
+                    backgroundColor: '#FEF2F2',
+                    border: '1px solid #FECACA',
+                    color: '#991B1B',
+                    fontSize: '0.82rem',
+                    fontWeight: 600
+                  }}
+                >
+                  Is diagnostic test ke liye abhi koi Lab Specialist assign nahi hai. Kripya Hospital Desk / Admin se sampark karein.
+                </div>
+              ) : (
+                <select
+                  required
+                  value={selectedSpecialistId}
+                  onChange={(e) => setSelectedSpecialistId(e.target.value)}
+                  className="form-select-custom"
+                >
+                  <option value="">-- Select Lab Specialist --</option>
+                  {eligibleSpecialists.map((spec) => (
+                    <option key={spec._id} value={spec._id}>
+                      {spec.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
           <div className="mb-3">
             <label className="form-label-custom">Clinical Reason / Relevant Symptoms</label>
             <textarea
@@ -564,7 +647,11 @@ const PatientLabReports = () => {
             >
               Cancel
             </button>
-            <button type="submit" disabled={orderLoading} className="btn-primary-custom">
+            <button
+              type="submit"
+              disabled={orderLoading || (Boolean(selectedTestId) && (loadingSpecialists || eligibleSpecialists.length === 0))}
+              className="btn-primary-custom"
+            >
               {orderLoading ? 'Submitting Request...' : 'Submit Test Request'}
             </button>
           </div>

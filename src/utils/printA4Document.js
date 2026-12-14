@@ -770,3 +770,327 @@ export const printLabReportA4 = ({ result, hospitalSettings }) => {
     bodyHtml
   });
 };
+
+const escapeHtml = (value) => {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+const formatPrintDate = (value, fallback = 'N/A') => {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+/**
+ * 4. Print Official Hospital Certificates & Letters
+ * (Refer Letter, Birth Certificate, Death Certificate, Discharge Letter)
+ */
+export const printHospitalCertificateA4 = ({ certificate, hospitalSettings }) => {
+  if (!certificate) return;
+
+  const hospitalName = escapeHtml(
+    hospitalSettings?.hospitalName || config.hospitalName || 'LifeCare Multi-Speciality Hospital'
+  );
+  const hospitalPhone = escapeHtml(hospitalSettings?.contactNumber || config.hospitalPhone || '+91 98765 43210');
+  const hospitalAddress = escapeHtml(
+    hospitalSettings?.address || '108 Healthcare Blvd, Medical Enclave, New Delhi'
+  );
+  const certNo = escapeHtml(certificate.certificateNumber || 'CERT-N/A');
+  const certType = certificate.certificateType || 'Medical Certificate';
+  const issuedDate = formatPrintDate(certificate.issuedDate || certificate.createdAt);
+  const patientName = escapeHtml(certificate.patientName || certificate.patient?.name || 'N/A');
+  const patientAge = escapeHtml(certificate.patientAge || '-');
+  const patientGender = escapeHtml(certificate.patientGender || '-');
+  const patientPhone = escapeHtml(certificate.patientPhone || certificate.patient?.phone || '-');
+  const patientAddress = escapeHtml(certificate.patientAddress || '-');
+  const doctorName = escapeHtml(certificate.doctorName || certificate.doctor?.name || 'Attending Medical Officer');
+  const remarks = escapeHtml(certificate.remarks || '');
+
+  const THEME_MAP = {
+    'Refer Letter': { accent: '#0284c7', bg: '#e0f2fe', subtitle: 'Clinical Referral & Transfer Authorization' },
+    'Birth Certificate': { accent: '#059669', bg: '#dcfce7', subtitle: 'Official Hospital Birth Record' },
+    'Death Certificate': { accent: '#334155', bg: '#f1f5f9', subtitle: 'Medical Certification of Cause of Death' },
+    'Discharge Letter': { accent: '#0d9488', bg: '#ccfbf1', subtitle: 'Inpatient (IPD) Treatment & Discharge Summary' }
+  };
+  const theme = THEME_MAP[certType] || THEME_MAP['Refer Letter'];
+
+  const renderSectionCards = () => {
+    if (certType === 'Refer Letter') {
+      const d = certificate.referDetails || {};
+      return `
+        <div class="grid-2" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+          <div class="info-card" style="border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:8pt; font-weight:800; color:${theme.accent}; text-transform:uppercase; margin-bottom:6px;">Patient Particulars</div>
+            <div><strong>Patient Name:</strong> ${patientName}</div>
+            <div><strong>Age / Gender:</strong> ${patientAge} / ${patientGender}</div>
+            <div><strong>Contact:</strong> ${patientPhone}</div>
+            <div><strong>Address:</strong> ${patientAddress}</div>
+          </div>
+          <div class="info-card" style="border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+            <div style="font-size:8pt; font-weight:800; color:${theme.accent}; text-transform:uppercase; margin-bottom:6px;">Referral Destination</div>
+            <div><strong>Referred Hospital:</strong> ${escapeHtml(d.referredToHospital || '-')}</div>
+            <div><strong>Department:</strong> ${escapeHtml(d.referredToDepartment || '-')}</div>
+            <div><strong>Referred Doctor:</strong> ${escapeHtml(d.referredDoctor || 'Concerned Specialist')}</div>
+            <div><strong>Urgency:</strong> ${escapeHtml(d.urgency || 'Routine')}</div>
+          </div>
+        </div>
+        <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; margin-bottom:12px; background:#f8fafc;">
+          <div style="font-weight:800; color:#0f172a; margin-bottom:4px;">Reason for Referral</div>
+          <div style="white-space:pre-line;">${escapeHtml(d.reasonForReferral || '-')}</div>
+          ${d.clinicalSummary ? `<div style="font-weight:800; color:#0f172a; margin:10px 0 4px;">Clinical Summary & Treatment Given</div><div style="white-space:pre-line;">${escapeHtml(d.clinicalSummary)}</div>` : ''}
+          ${d.vitalsAtReferral ? `<div style="margin-top:8px;"><strong>Vitals at Referral:</strong> ${escapeHtml(d.vitalsAtReferral)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    if (certType === 'Birth Certificate') {
+      const d = certificate.birthDetails || {};
+      return `
+        <div style="border:2px solid ${theme.accent}; border-radius:10px; padding:14px; margin-bottom:14px; background:#f0fdf4;">
+          <div style="text-align:center; font-size:10pt; margin-bottom:10px;">
+            This is to certify that a <strong>${escapeHtml(d.childGender || patientGender || 'Newborn')}</strong> child was born at <strong>${hospitalName}</strong> as per hospital records below:
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:9.5pt;">
+            <tbody>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0; width:38%;"><strong>Baby Name</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${escapeHtml(d.childName || patientName)}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;"><strong>Gender</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${escapeHtml(d.childGender || patientGender || '-')}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;"><strong>Date & Time of Birth</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${formatPrintDate(d.dateOfBirth)} ${d.timeOfBirth ? `at ${escapeHtml(d.timeOfBirth)}` : ''}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;"><strong>Birth Weight</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${escapeHtml(d.birthWeight || '-')}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;"><strong>Type of Delivery</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${escapeHtml(d.deliveryType || '-')}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;"><strong>Mother's Name</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${escapeHtml(d.motherName || '-')}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;"><strong>Father's Name</strong></td><td style="padding:6px 8px; border-bottom:1px solid #bbf7d0;">${escapeHtml(d.fatherName || '-')}</td></tr>
+              <tr><td style="padding:6px 8px;"><strong>Place of Birth / Address</strong></td><td style="padding:6px 8px;">${escapeHtml(d.placeOfBirth || hospitalName)} • ${patientAddress}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    if (certType === 'Death Certificate') {
+      const d = certificate.deathDetails || {};
+      return `
+        <div style="border:2px solid #475569; border-radius:10px; padding:14px; margin-bottom:14px; background:#f8fafc;">
+          <div style="text-align:center; font-size:10pt; margin-bottom:10px;">
+            This is to certify that the following patient expired under care at <strong>${hospitalName}</strong>:
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:9.5pt;">
+            <tbody>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0; width:38%;"><strong>Deceased Name</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${patientName}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>Age / Gender</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${patientAge} / ${patientGender}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>Address & Contact</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${patientAddress} (${patientPhone})</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>Date & Time of Death</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${formatPrintDate(d.dateOfDeath)} ${d.timeOfDeath ? `at ${escapeHtml(d.timeOfDeath)}` : ''}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>Cause of Death</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>${escapeHtml(d.causeOfDeath || '-')}</strong></td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>Manner / Ward</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${escapeHtml(d.mannerOfDeath || 'Natural')} • ${escapeHtml(d.wardOrLocation || '-')}</td></tr>
+              <tr><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;"><strong>Certified By</strong></td><td style="padding:6px 8px; border-bottom:1px solid #e2e8f0;">${escapeHtml(d.certifiedBy || doctorName)}</td></tr>
+              <tr><td style="padding:6px 8px;"><strong>Body Handed Over To</strong></td><td style="padding:6px 8px;">${escapeHtml(d.bodyHandedOverTo || '-')}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const d = certificate.dischargeDetails || {};
+    return `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+        <div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+          <div style="font-size:8pt; font-weight:800; color:${theme.accent}; text-transform:uppercase; margin-bottom:6px;">Patient Details</div>
+          <div><strong>Patient Name:</strong> ${patientName}</div>
+          <div><strong>Age / Gender:</strong> ${patientAge} / ${patientGender}</div>
+          <div><strong>Phone:</strong> ${patientPhone}</div>
+          <div><strong>Address:</strong> ${patientAddress}</div>
+        </div>
+        <div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px;">
+          <div style="font-size:8pt; font-weight:800; color:${theme.accent}; text-transform:uppercase; margin-bottom:6px;">Admission & Stay</div>
+          <div><strong>Admission Date:</strong> ${formatPrintDate(d.admissionDate)}</div>
+          <div><strong>Discharge Date:</strong> ${formatPrintDate(d.dischargeDate, issuedDate)}</div>
+          <div><strong>Ward / Bed:</strong> ${escapeHtml(d.wardAndBed || '-')}</div>
+          <div><strong>Condition at Discharge:</strong> ${escapeHtml(d.conditionAtDischarge || 'Stable')}</div>
+        </div>
+      </div>
+      <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc; font-size:9pt;">
+        <div style="margin-bottom:8px;"><strong>Admission Diagnosis:</strong> ${escapeHtml(d.admissionDiagnosis || '-')}</div>
+        <div style="margin-bottom:8px;"><strong>Final Diagnosis:</strong> ${escapeHtml(d.finalDiagnosis || '-')}</div>
+        ${d.treatmentGiven ? `<div style="margin-bottom:8px;"><strong>Hospital Course & Treatment Given:</strong><div style="white-space:pre-line; margin-top:2px;">${escapeHtml(d.treatmentGiven)}</div></div>` : ''}
+        ${d.investigationsSummary ? `<div style="margin-bottom:8px;"><strong>Investigations / Jaanch Summary:</strong><div style="white-space:pre-line; margin-top:2px;">${escapeHtml(d.investigationsSummary)}</div></div>` : ''}
+        ${d.medicationsSummary ? `<div style="margin-bottom:8px;"><strong>Medications / Dawai Advice:</strong><div style="white-space:pre-line; margin-top:2px;">${escapeHtml(d.medicationsSummary)}</div></div>` : ''}
+        ${d.followUpInstructions ? `<div><strong>Follow-Up Instructions:</strong><div style="white-space:pre-line; margin-top:2px;">${escapeHtml(d.followUpInstructions)}</div></div>` : ''}
+      </div>
+    `;
+  };
+
+  const bodyHtml = `
+    <div class="hosp-header" style="border-bottom-color:${theme.accent};">
+      <div class="hosp-brand">
+        <div class="hosp-logo-box">+</div>
+        <div class="hosp-titles">
+          <h1>${hospitalName}</h1>
+          <p>${theme.subtitle}</p>
+        </div>
+      </div>
+      <div class="hosp-contact-meta" style="text-align:right; font-size:8pt; color:#475569;">
+        <div><strong>Help Desk:</strong> ${hospitalPhone}</div>
+        <div>${hospitalAddress}</div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; background:${theme.bg}; border-left:4px solid ${theme.accent}; padding:8px 12px; border-radius:6px; margin-bottom:14px;">
+      <div>
+        <div style="font-size:12pt; font-weight:800; color:#0f172a; text-transform:uppercase;">${escapeHtml(certType)}</div>
+        <div style="font-size:8pt; color:#475569;">Ref No: <strong>${certNo}</strong></div>
+      </div>
+      <div style="text-align:right; font-size:8.5pt;">
+        <div><strong>Issue Date:</strong> ${issuedDate}</div>
+        <div><strong>Attending Doctor:</strong> ${doctorName}</div>
+      </div>
+    </div>
+
+    ${renderSectionCards()}
+
+    ${remarks ? `
+      <div style="border:1px solid #e2e8f0; border-radius:6px; padding:8px 12px; margin-top:10px; font-size:8.5pt;">
+        <strong>Additional Remarks:</strong> ${remarks}
+      </div>
+    ` : ''}
+
+    <div class="doc-footer" style="margin-top:28px;">
+      <div class="sign-row">
+        <div class="stamp-box">
+          <div style="font-weight:700; color:${theme.accent}; margin-bottom:4px;">HOSPITAL OFFICIAL SEAL</div>
+          <div>${hospitalName}</div>
+        </div>
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          <div class="signature-name">${doctorName}</div>
+          <div class="signature-title">Authorized Medical Signatory / Hospital Stamp</div>
+        </div>
+      </div>
+      <div class="disclaimer-strip">
+        Official Hospital Document • Reference ID: ${certNo} • Issued on ${issuedDate}
+      </div>
+    </div>
+  `;
+
+  printA4Html({
+    title: `${certType.replace(/\s+/g, '_')}_${certNo}`,
+    bodyHtml
+  });
+};
+
+/**
+ * 5. Print Itemized Hospital Invoice / Payment Receipt (A4)
+ */
+export const printInvoiceReceiptA4 = ({ invoice, hospitalSettings }) => {
+  if (!invoice) return;
+
+  const hospitalName = escapeHtml(
+    hospitalSettings?.hospitalName || config.hospitalName || 'LifeCare Multi-Speciality Hospital'
+  );
+  const hospitalPhone = escapeHtml(hospitalSettings?.contactNumber || config.hospitalPhone || '+91 98765 43210');
+  const hospitalAddress = escapeHtml(
+    hospitalSettings?.address || '108 Healthcare Blvd, Medical Enclave, New Delhi'
+  );
+  const invNo = escapeHtml(invoice.invoiceNumber || 'INV-N/A');
+  const patientName = escapeHtml(invoice.patient?.name || 'Patient');
+  const patientPhone = escapeHtml(invoice.patient?.phone || '-');
+  const issuedDate = formatPrintDate(invoice.createdAt);
+  const items = Array.isArray(invoice.billedItems) && invoice.billedItems.length > 0
+    ? invoice.billedItems
+    : [{ kind: invoice.category || 'OPD', label: invoice.description || 'Hospital Services', amount: invoice.amount || 0 }];
+
+  const totalAmount = Number(invoice.amount || 0);
+  const paidAmount = Number(invoice.paidAmount || 0);
+  const balance = Math.max(0, totalAmount - paidAmount);
+
+  const itemRows = items.map((item, idx) => `
+    <tr>
+      <td style="text-align:center;">${idx + 1}</td>
+      <td>${escapeHtml(item.kind || invoice.category || 'Service')}</td>
+      <td><strong>${escapeHtml(item.label)}</strong></td>
+      <td style="text-align:right; font-weight:700;">₹${Number(item.amount || 0).toLocaleString('en-IN')}</td>
+    </tr>
+  `).join('');
+
+  const bodyHtml = `
+    <div class="hosp-header">
+      <div class="hosp-brand">
+        <div class="hosp-logo-box">₹</div>
+        <div class="hosp-titles">
+          <h1>${hospitalName}</h1>
+          <p>Official Billing Statement & Cash/Digital Receipt</p>
+        </div>
+      </div>
+      <div class="hosp-contact-meta" style="text-align:right; font-size:8pt; color:#475569;">
+        <div><strong>Billing Desk:</strong> ${hospitalPhone}</div>
+        <div>${hospitalAddress}</div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; background:#f0f9ff; border-left:4px solid #0284c7; padding:8px 12px; border-radius:6px; margin-bottom:14px;">
+      <div>
+        <div style="font-size:12pt; font-weight:800; color:#0f172a;">HOSPITAL INVOICE / RECEIPT</div>
+        <div style="font-size:8.5pt; color:#475569;">Invoice No: <strong>${invNo}</strong> • Category: ${escapeHtml(invoice.category || 'OPD')}</div>
+      </div>
+      <div style="text-align:right; font-size:8.5pt;">
+        <div><strong>Date:</strong> ${issuedDate}</div>
+        <div><strong>Status:</strong> ${escapeHtml(invoice.status || 'Pending')}</div>
+      </div>
+    </div>
+
+    <div style="border:1px solid #cbd5e1; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:9pt;">
+      <strong>Patient:</strong> ${patientName} &nbsp;•&nbsp; <strong>Phone:</strong> ${patientPhone} &nbsp;•&nbsp; <strong>Payment Mode:</strong> ${escapeHtml(invoice.paymentMethod || 'Cash')}
+    </div>
+
+    <table class="doc-table" style="width:100%; border-collapse:collapse; margin-bottom:14px;">
+      <thead>
+        <tr>
+          <th style="width:40px; text-align:center;">#</th>
+          <th style="width:110px;">Department</th>
+          <th>Particulars / Service Description</th>
+          <th style="width:120px; text-align:right;">Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${itemRows}
+      </tbody>
+    </table>
+
+    <div style="display:flex; justify-content:flex-end; margin-bottom:16px;">
+      <div style="width:260px; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px; background:#f8fafc; font-size:9.5pt;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span>Total Bill:</span><strong>₹${totalAmount.toLocaleString('en-IN')}</strong></div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px; color:#15803d;"><span>Amount Paid:</span><strong>₹${paidAmount.toLocaleString('en-IN')}</strong></div>
+        <div style="display:flex; justify-content:space-between; border-top:1px solid #cbd5e1; padding-top:4px; color:${balance > 0 ? '#b91c1c' : '#15803d'};">
+          <span>Balance Due:</span><strong>₹${balance.toLocaleString('en-IN')}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="doc-footer" style="margin-top:24px;">
+      <div class="sign-row">
+        <div class="stamp-box">
+          <div style="font-weight:700; color:#0284c7; margin-bottom:4px;">BILLING COUNTER SEAL</div>
+          <div>${hospitalName}</div>
+        </div>
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          <div class="signature-name">Authorized Cashier / Billing Desk</div>
+          <div class="signature-title">${hospitalName}</div>
+        </div>
+      </div>
+      <div class="disclaimer-strip">
+        Thank you for visiting ${hospitalName} • Invoice ${invNo}
+      </div>
+    </div>
+  `;
+
+  printA4Html({
+    title: `Invoice_${invNo}_${patientName}`,
+    bodyHtml
+  });
+};

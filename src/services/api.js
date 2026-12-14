@@ -114,6 +114,7 @@ export const appointmentService = {
 // ==================== LAB SERVICES ==================== //
 export const labService = {
   getDashboardStats: () => API.get('/lab/dashboard-stats'),
+  getEligibleSpecialists: (params) => API.get('/lab/specialists', { params }),
   getTests: (params) => API.get('/lab/tests', { params }),
   getTestById: (id) => API.get(`/lab/tests/${id}`),
   createTest: (testData) => API.post('/lab/tests', testData),
@@ -171,6 +172,7 @@ export const bedService = {
   deleteBed: (id) => API.delete(`/beds/${id}`),
   checkIn: (id, data) => API.post(`/beds/${id}/check-in`, data),
   transfer: (id, data) => API.post(`/beds/${id}/transfer`, data),
+  getDischargeContext: (id) => API.get(`/beds/${id}/discharge-context`),
   checkOut: (id, data) => API.post(`/beds/${id}/check-out`, data),
   getHistory: (id) => API.get(`/beds/${id}/history`),
   getActiveAdmissions: () => API.get('/beds/admissions/active')
@@ -216,6 +218,7 @@ export const otService = {
 
 export const billingService = {
   getInvoices: (params) => API.get('/billing', { params }),
+  getPatientCharges: (patientId) => API.get(`/billing/patient-charges/${patientId}`),
   createInvoice: (data) => API.post('/billing', data),
   updateInvoice: (id, data) => API.patch(`/billing/${id}`, data),
   recordPayment: (id, data) => API.post(`/billing/${id}/payment`, data),
@@ -288,6 +291,25 @@ export const notificationService = {
   getNotifications: (params) => API.get('/notifications', { params }),
   sendNotification: (data) => API.post('/notifications', data),
   deleteNotification: (id) => API.delete(`/notifications/${id}`)
+};
+
+// ==================== CERTIFICATES & PATIENT DOCUMENTS ==================== //
+export const certificateService = {
+  getCertificates: (params) => API.get('/certificates', { params }),
+  getCertificateById: (id) => API.get(`/certificates/${id}`),
+  createCertificate: (data) => API.post('/certificates', data),
+  updateCertificate: (id, data) => API.put(`/certificates/${id}`, data),
+  deleteCertificate: (id) => API.delete(`/certificates/${id}`),
+  getDocuments: (params) => API.get('/certificates/documents', { params }),
+  uploadDocument: (formData) =>
+    API.post('/certificates/documents', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
+  downloadDocument: (id) =>
+    API.get(`/certificates/documents/${id}/download`, {
+      responseType: 'blob'
+    }),
+  deleteDocument: (id) => API.delete(`/certificates/documents/${id}`)
 };
 
 export default API;

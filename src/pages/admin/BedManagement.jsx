@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { bedService, departmentService, patientService, doctorService } from '../../services/api';
+import { bedService, departmentService, patientService, doctorService, settingService } from '../../services/api';
+import { printHospitalCertificateA4 } from '../../utils/printA4Document';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -24,7 +25,8 @@ import {
   IoLogInOutline,
   IoTimeOutline,
   IoPersonOutline,
-  IoDocumentTextOutline
+  IoDocumentTextOutline,
+  IoPrintOutline
 } from 'react-icons/io5';
 import { MdHotel, MdDomain, MdMeetingRoom } from 'react-icons/md';
 
@@ -78,6 +80,10 @@ const BedManagement = () => {
   // Bed Stay History List
   const [bedHistoryList, setBedHistoryList] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [hospitalSettings, setHospitalSettings] = useState(null);
+  const [dischargeContextLoading, setDischargeContextLoading] = useState(false);
+  const [dischargeContextCounts, setDischargeContextCounts] = useState(null);
+  const [issuedDischargeLetter, setIssuedDischargeLetter] = useState(null);
 
   // Form State
   const initialForm = {
@@ -122,7 +128,14 @@ const BedManagement = () => {
   // Check-Out (Discharge) Form
   const initialCheckOutForm = {
     actualCheckOutTime: new Date().toISOString().slice(0, 16),
-    dischargeNotes: ''
+    dischargeNotes: '',
+    finalDiagnosis: '',
+    investigationsSummary: '',
+    medicationsSummary: '',
+    treatmentGiven: '',
+    followUpInstructions: '',
+    conditionAtDischarge: 'Stable',
+    generateDischargeLetter: true
   };
   const [checkOutForm, setCheckOutForm] = useState(initialCheckOutForm);
 
@@ -131,6 +144,7 @@ const BedManagement = () => {
     fetchSummary();
     fetchRegisteredPatients();
     fetchDoctors();
+    settingService.getSettings().then((r) => setHospitalSettings(r.data?.settings || null)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -491,17 +505,41 @@ const BedManagement = () => {
   };
 
   // ==================== CHECK-OUT / DISCHARGE ==================== //
-  const handleOpenCheckOut = (bed) => {
+  const handleOpenCheckOut = async (bed) => {
     setSelectedBed(bed);
+    setDischargeContextCounts(null);
     setCheckOutForm({
+      ...initialCheckOutForm,
       actualCheckOutTime: new Date().toISOString().slice(0, 16),
+      finalDiagnosis: bed?.admissionReason || '',
       dischargeNotes: ''
     });
     setShowCheckOutModal(true);
+
+    try {
+      setDischargeContextLoading(true);
+      const res = await bedService.getDischargeContext(bed._id);
+      const ctx = res.data?.context;
+      if (ctx) {
+        setDischargeContextCounts(ctx.counts || null);
+        setCheckOutForm((prev) => ({
+          ...prev,
+          finalDiagnosis: ctx.finalDiagnosis || prev.finalDiagnosis,
+          investigationsSummary: ctx.investigationsSummary || '',
+          medicationsSummary: ctx.medicationsSummary || '',
+          treatmentGiven: ctx.treatmentGiven || ''
+        }));
+      }
+    } catch (err) {
+      // Non-blocking: admin can still enter discharge details manually
+    } finally {
+      setDischargeContextLoading(false);
+    }
   };
 
   const handleExecuteCheckOut = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!checkOutForm.actualCheckOutTime) {
       toast.error('Actual discharge time is required');
       return;
@@ -525,6 +563,9 @@ const BedManagement = () => {
         : '';
       toast.success(`Patient discharged successfully${chargeInfo}`);
       setShowCheckOutModal(false);
+      if (res.data?.dischargeCertificate) {
+        setIssuedDischargeLetter(res.data.dischargeCertificate);
+      }
       fetchBeds();
       fetchSummary();
     } catch (err) {
@@ -1516,6 +1557,7 @@ const BedManagement = () => {
         isOpen={showCheckOutModal}
         onClose={() => setShowCheckOutModal(false)}
         title={`Discharge Patient from Bed: ${selectedBed?.bedNumber || ''}`}
+        maxWidth="780px"
       >
         <form onSubmit={handleExecuteCheckOut}>
           <div className="p-3 mb-3 rounded" style={{ backgroundColor: '#FFF1F2', border: '1px solid #FECDD3' }}>
@@ -1536,37 +1578,143 @@ const BedManagement = () => {
             <div style={{ fontSize: '0.76rem', color: '#9F1239' }}>
               Admission Recorded: {formatDateTime(selectedBed?.admissionDate || selectedBed?.checkInTime)}
             </div>
+            {dischargeContextLoading ? (
+              <div style={{ fontSize: '0.76rem', color: '#0369A1', marginTop: '0.4rem', fontWeight: 600 }}>
+                Auto-loading patient stay Lab tests, Radiology scans, Prescriptions & Nursing notes...
+              </div>
+            ) : dischargeContextCounts ? (
+              <div className="d-flex flex-wrap gap-2 mt-2">
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: '#FFFFFF', color: '#0369A1' }}>
+                  Lab Tests: {dischargeContextCounts.labCount}
+                </span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: '#FFFFFF', color: '#7C3AED' }}>
+                  Radiology: {dischargeContextCounts.radiologyCount}
+                </span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: '#FFFFFF', color: '#059669' }}>
+                  Prescriptions: {dischargeContextCounts.prescriptionCount}
+                </span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.45rem', borderRadius: '4px', backgroundColor: '#FFFFFF', color: '#0F766E' }}>
+                  Nursing Notes: {dischargeContextCounts.nursingCount}
+                </span>
+              </div>
+            ) : null}
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Actual Check-Out / Discharge Date & Time <span style={{ color: '#E11D48' }}>*</span>
-            </label>
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-5">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Actual Check-Out Date & Time <span style={{ color: '#E11D48' }}>*</span>
+              </label>
+              <input
+                type="datetime-local"
+                required
+                value={checkOutForm.actualCheckOutTime}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, actualCheckOutTime: e.target.value })}
+                className="form-control-custom"
+              />
+            </div>
+            <div className="col-12 col-md-4">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Final Diagnosis
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Viral Fever / Post-Op Recovery"
+                value={checkOutForm.finalDiagnosis}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, finalDiagnosis: e.target.value })}
+                className="form-control-custom"
+              />
+            </div>
+            <div className="col-12 col-md-3">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Condition
+              </label>
+              <select
+                value={checkOutForm.conditionAtDischarge}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, conditionAtDischarge: e.target.value })}
+                className="form-select-custom"
+              >
+                <option value="Stable">Stable</option>
+                <option value="Improved">Improved</option>
+                <option value="Referred">Referred</option>
+                <option value="Critical">Critical</option>
+                <option value="LAMA">LAMA</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Investigations / Jaanch Done in IPD
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Auto-filled from Lab & Radiology orders (you can edit)..."
+                value={checkOutForm.investigationsSummary}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, investigationsSummary: e.target.value })}
+                className="form-control-custom"
+              />
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Medications / Dawai Given & Advised
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Auto-filled from Doctor Prescriptions & Nursing Medication logs..."
+                value={checkOutForm.medicationsSummary}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, medicationsSummary: e.target.value })}
+                className="form-control-custom"
+              />
+            </div>
+          </div>
+
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Hospital Course & Treatment Given
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Summary of clinical care and nursing observations..."
+                value={checkOutForm.treatmentGiven}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, treatmentGiven: e.target.value })}
+                className="form-control-custom"
+              />
+            </div>
+            <div className="col-12 col-md-6">
+              <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                Discharge Summary & Follow-Up Advice <span style={{ color: '#E11D48' }}>*</span>
+              </label>
+              <textarea
+                rows={2}
+                required
+                placeholder="e.g. Vitals normal, continue prescribed oral medications, review in OPD after 7 days"
+                value={checkOutForm.dischargeNotes}
+                onChange={(e) => setCheckOutForm({ ...checkOutForm, dischargeNotes: e.target.value })}
+                className="form-control-custom"
+              />
+            </div>
+          </div>
+
+          <div className="form-check mb-3">
             <input
-              type="datetime-local"
-              required
-              value={checkOutForm.actualCheckOutTime}
-              onChange={(e) => setCheckOutForm({ ...checkOutForm, actualCheckOutTime: e.target.value })}
-              className="form-control-custom"
+              id="generateDischargeLetterCheck"
+              type="checkbox"
+              checked={checkOutForm.generateDischargeLetter}
+              onChange={(e) => setCheckOutForm({ ...checkOutForm, generateDischargeLetter: e.target.checked })}
+              className="form-check-input"
             />
-          </div>
-
-          <div className="mb-4">
-            <label className="form-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
-              Discharge Summary & Instructions
+            <label htmlFor="generateDischargeLetterCheck" className="form-check-label" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0F766E' }}>
+              Auto-generate Official Printable Discharge Letter (saved in Certificates & Docs)
             </label>
-            <textarea
-              rows={2}
-              placeholder="e.g. Vitals normal, Prescribed medication given, follow-up after 7 days"
-              value={checkOutForm.dischargeNotes}
-              onChange={(e) => setCheckOutForm({ ...checkOutForm, dischargeNotes: e.target.value })}
-              className="form-control-custom"
-            />
           </div>
 
           <div className="d-flex justify-content-end gap-2 pt-3" style={{ borderTop: '1px solid #E2E8F0' }}>
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setShowCheckOutModal(false)}
               className="btn-secondary-custom"
             >
@@ -1584,11 +1732,49 @@ const BedManagement = () => {
         </form>
       </Modal>
 
+      {/* ==================== OFFICIAL DISCHARGE LETTER READY MODAL ==================== */}
+      {issuedDischargeLetter && (
+        <Modal
+          isOpen={!!issuedDischargeLetter}
+          onClose={() => setIssuedDischargeLetter(null)}
+          title={`Discharge Letter Issued • ${issuedDischargeLetter.certificateNumber}`}
+          maxWidth="560px"
+        >
+          <div className="p-3 rounded mb-3" style={{ backgroundColor: '#F0FDFA', border: '1px solid #99F6E4' }}>
+            <div style={{ fontWeight: 800, color: '#0F766E', marginBottom: '0.35rem' }}>
+              Official Discharge Letter Saved Successfully
+            </div>
+            <div style={{ fontSize: '0.85rem', color: '#334155' }}>
+              <div><strong>Patient:</strong> {issuedDischargeLetter.patientName}</div>
+              <div><strong>Ref No:</strong> {issuedDischargeLetter.certificateNumber}</div>
+              <div><strong>Final Diagnosis:</strong> {issuedDischargeLetter.dischargeDetails?.finalDiagnosis || '-'}</div>
+            </div>
+          </div>
+          <div className="d-flex justify-content-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIssuedDischargeLetter(null)}
+              className="btn-secondary-custom"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => printHospitalCertificateA4({ certificate: issuedDischargeLetter, hospitalSettings })}
+              className="btn-primary-custom d-flex align-items-center gap-2"
+            >
+              <IoPrintOutline size={18} /> Print Official Discharge Letter (A4)
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {/* ==================== BED STAY & TRANSFER AUDIT HISTORY MODAL ==================== */}
       <Modal
         isOpen={showHistoryModal}
         onClose={() => setShowHistoryModal(false)}
         title={`Bed Stay & Transfer Timeline: ${selectedBed?.bedNumber || ''}`}
+        maxWidth="920px"
       >
         <div className="mb-3 d-flex align-items-center justify-content-between p-2 rounded" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
           <div>
@@ -1677,7 +1863,14 @@ const BedManagement = () => {
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem', fontWeight: 700, color: '#0F172A' }}>
-                      {h.billedDays ? `${h.billedDays}d (₹${h.totalCharge})` : `₹${h.dailyChargeSnapshot || 0}/day`}
+                      {(() => {
+                        const billedDays = h.totalBilledDays || h.billedDays || 0;
+                        const dailyRate = h.dailyCharge ?? h.dailyChargeSnapshot ?? selectedBed?.dailyCharge ?? 0;
+                        const totalAmt = h.totalCharge ?? billedDays * dailyRate;
+                        return billedDays > 0
+                          ? `${billedDays}d (₹${Number(totalAmt).toLocaleString('en-IN')})`
+                          : `₹${Number(dailyRate).toLocaleString('en-IN')}/day`;
+                      })()}
                     </td>
                   </tr>
                 ))}
