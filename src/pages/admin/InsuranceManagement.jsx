@@ -21,6 +21,7 @@ const InsuranceManagement = () => {
   const [approveClaim, setApproveClaim] = useState(null);
   const [approveForm, setApproveForm] = useState({ approvedAmount: '', remarks: '' });
   const [approving, setApproving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
@@ -53,6 +54,7 @@ const InsuranceManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const claimAmount = Number(form.claimAmount);
     if (!form.patientId || !form.providerName.trim() || !form.policyNumber.trim()) {
       toast.error('Patient, provider, and policy number are required.');
@@ -66,6 +68,7 @@ const InsuranceManagement = () => {
       toast.error('Claim amount cannot have more than 2 decimal places.');
       return;
     }
+    setSubmitting(true);
     try {
       await insuranceService.createClaim(form);
       toast.success('Insurance claim submitted.');
@@ -74,6 +77,8 @@ const InsuranceManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to submit claim.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -262,8 +267,8 @@ const InsuranceManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Submit Claim</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Submitting...' : 'Submit Claim'}</button>
           </div>
         </form>
       </Modal>

@@ -18,6 +18,7 @@ const AccountsManagement = () => {
   const [typeFilter, setTypeFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     type: 'Income',
@@ -46,6 +47,7 @@ const AccountsManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const amount = Number(form.amount);
     if (!form.category.trim()) {
       toast.error('Category is required.');
@@ -59,6 +61,7 @@ const AccountsManagement = () => {
       toast.error('Amount cannot have more than 2 decimal places.');
       return;
     }
+    setSubmitting(true);
     try {
       await accountsService.createEntry(form);
       toast.success('Account entry recorded.');
@@ -67,6 +70,8 @@ const AccountsManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add entry.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -183,8 +188,8 @@ const AccountsManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Save Entry</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Saving...' : 'Save Entry'}</button>
           </div>
         </form>
       </Modal>

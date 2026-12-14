@@ -15,6 +15,7 @@ const NotificationManagement = () => {
   const [loading, setLoading] = useState(true);
   const [channelFilter, setChannelFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({ channel: 'WhatsApp', recipientName: '', recipientContact: '', subject: '', message: '', scheduledAt: '' });
 
@@ -34,6 +35,7 @@ const NotificationManagement = () => {
 
   const handleSend = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (form.recipientName.trim().length < 2) {
       toast.error('Recipient name must be at least 2 characters.');
       return;
@@ -50,6 +52,7 @@ const NotificationManagement = () => {
       toast.error('Scheduled notification time must be in the future.');
       return;
     }
+    setSubmitting(true);
     try {
       await notificationService.sendNotification(form);
       toast.success(`${form.channel} notification sent!`);
@@ -58,6 +61,8 @@ const NotificationManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to send notification.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -132,8 +137,8 @@ const NotificationManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Send Now</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Sending...' : 'Send Now'}</button>
           </div>
         </form>
       </Modal>

@@ -19,7 +19,8 @@ import {
   IoBusinessOutline,
   IoBedOutline,
   IoPeopleOutline,
-  IoFlaskOutline
+  IoFlaskOutline,
+  IoCarOutline
 } from 'react-icons/io5';
 import {
   handlePhoneInput,
@@ -48,7 +49,8 @@ const SuperAdminCreateAdminPage = () => {
     maxStaffs: '',
     maxBeds: '',
     maxDepartments: '',
-    maxLabs: ''
+    maxLabs: '',
+    maxDrivers: ''
   };
 
   const defaultPermissions = {
@@ -59,7 +61,8 @@ const SuperAdminCreateAdminPage = () => {
     canManageLabs: false,
     canManagePatients: false,
     canManageAppointments: false,
-    canManageSettings: false
+    canManageSettings: false,
+    canManageDrivers: false
   };
 
   const [formData, setFormData] = useState({
@@ -96,7 +99,8 @@ const SuperAdminCreateAdminPage = () => {
           maxStaffs: user.quotas?.maxStaffs ?? '',
           maxBeds: user.quotas?.maxBeds ?? '',
           maxDepartments: user.quotas?.maxDepartments ?? '',
-          maxLabs: user.quotas?.maxLabs ?? ''
+          maxLabs: user.quotas?.maxLabs ?? '',
+          maxDrivers: user.quotas?.maxDrivers ?? ''
         },
         permissions: {
           canManageDoctors: Boolean(user.permissions?.canManageDoctors),
@@ -106,7 +110,8 @@ const SuperAdminCreateAdminPage = () => {
           canManageLabs: Boolean(user.permissions?.canManageLabs),
           canManagePatients: Boolean(user.permissions?.canManagePatients),
           canManageAppointments: Boolean(user.permissions?.canManageAppointments),
-          canManageSettings: Boolean(user.permissions?.canManageSettings)
+          canManageSettings: Boolean(user.permissions?.canManageSettings),
+          canManageDrivers: Boolean(user.permissions?.canManageDrivers)
         }
       });
     } catch (err) {
@@ -152,7 +157,8 @@ const SuperAdminCreateAdminPage = () => {
             maxStaffs: Number(formData.quotas.maxStaffs) || 0,
             maxBeds: Number(formData.quotas.maxBeds) || 0,
             maxDepartments: Number(formData.quotas.maxDepartments) || 0,
-            maxLabs: Number(formData.quotas.maxLabs) || 0
+            maxLabs: Number(formData.quotas.maxLabs) || 0,
+            maxDrivers: Number(formData.quotas.maxDrivers) || 0
           },
           permissions: formData.permissions
         };
@@ -177,7 +183,8 @@ const SuperAdminCreateAdminPage = () => {
             maxStaffs: Number(formData.quotas.maxStaffs) || 0,
             maxBeds: Number(formData.quotas.maxBeds) || 0,
             maxDepartments: Number(formData.quotas.maxDepartments) || 0,
-            maxLabs: Number(formData.quotas.maxLabs) || 0
+            maxLabs: Number(formData.quotas.maxLabs) || 0,
+            maxDrivers: Number(formData.quotas.maxDrivers) || 0
           },
           permissions: formData.permissions
         };
@@ -468,7 +475,7 @@ const SuperAdminCreateAdminPage = () => {
                   </div>
                 </div>
 
-                <div className="col-12 col-sm-6 col-md-6">
+                <div className="col-12 col-sm-6 col-md-4">
                   <div className="p-3 rounded-3" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
                     <div className="d-flex align-items-center gap-1.5 mb-1.5">
                       <IoFlaskOutline size={16} color="#DC2626" />
@@ -490,6 +497,32 @@ const SuperAdminCreateAdminPage = () => {
                     />
                     <small className="text-muted d-block mt-1" style={{ fontSize: '0.72rem' }}>
                       Diagnostic tests & panel setups
+                    </small>
+                  </div>
+                </div>
+
+                <div className="col-12 col-sm-6 col-md-6">
+                  <div className="p-3 rounded-3" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
+                    <div className="d-flex align-items-center gap-1.5 mb-1.5">
+                      <IoCarOutline size={16} color="#0284C7" />
+                      <label className="fw-bold mb-0 text-slate-700" style={{ fontSize: '0.82rem' }}>
+                        Max Drivers
+                      </label>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.quotas.maxDrivers}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          quotas: { ...formData.quotas, maxDrivers: e.target.value }
+                        })
+                      }
+                      className="form-control form-control-custom py-1.5"
+                    />
+                    <small className="text-muted d-block mt-1" style={{ fontSize: '0.72rem' }}>
+                      Permitted ambulance & transport driver accounts
                     </small>
                   </div>
                 </div>
@@ -687,6 +720,29 @@ const SuperAdminCreateAdminPage = () => {
                         setFormData({
                           ...formData,
                           permissions: { ...formData.permissions, canManageSettings: e.target.checked }
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="col-12 col-sm-6 col-md-4">
+                  <div
+                    className="p-3 rounded-3 h-100 d-flex align-items-center justify-content-between"
+                    style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
+                  >
+                    <div>
+                      <div className="fw-bold text-slate-800" style={{ fontSize: '0.86rem' }}>Driver Management</div>
+                      <small className="text-muted" style={{ fontSize: '0.74rem' }}>Can register & manage drivers</small>
+                    </div>
+                    <input
+                      type="checkbox"
+                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                      checked={formData.permissions.canManageDrivers}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          permissions: { ...formData.permissions, canManageDrivers: e.target.checked }
                         })
                       }
                     />

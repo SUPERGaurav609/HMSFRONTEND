@@ -30,6 +30,7 @@ const NursingManagement = () => {
   const [refreshKey, setRefreshKey] = useState(0);
   const [shiftFilter, setShiftFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
@@ -103,6 +104,7 @@ const NursingManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!form.patientId) {
       toast.error('Please select a patient.');
       return;
@@ -115,6 +117,7 @@ const NursingManagement = () => {
       toast.error('Care notes must be at least 3 characters.');
       return;
     }
+    setSubmitting(true);
     try {
       await nursingService.createNote(form);
       toast.success('Nursing note recorded.');
@@ -135,6 +138,8 @@ const NursingManagement = () => {
       refreshData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add note.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -167,6 +172,7 @@ const NursingManagement = () => {
 
   const handleCreateRoster = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!rosterForm.nurseId) {
       toast.error('Please select a nurse.');
       return;
@@ -175,6 +181,7 @@ const NursingManagement = () => {
       toast.error('Please select a ward.');
       return;
     }
+    setSubmitting(true);
     try {
       await nursingService.createDutyRoster({
         ...rosterForm,
@@ -186,6 +193,8 @@ const NursingManagement = () => {
       refreshData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add duty roster.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -384,8 +393,8 @@ const NursingManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Save Note</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Saving...' : 'Save Note'}</button>
           </div>
         </form>
       </Modal>
@@ -458,8 +467,8 @@ const NursingManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsRosterOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Add Roster</button>
+            <button type="button" disabled={submitting} onClick={() => setIsRosterOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Adding...' : 'Add Roster'}</button>
           </div>
         </form>
       </Modal>

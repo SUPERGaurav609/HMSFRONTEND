@@ -23,6 +23,7 @@ const BloodBankManagement = () => {
   const [loading, setLoading] = useState(true);
   const [groupFilter, setGroupFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({ donorName: '', donorPhone: '', bloodGroup: 'O+', units: 1, expiryDate: '' });
 
@@ -42,6 +43,7 @@ const BloodBankManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!form.donorName.trim() || form.donorName.trim().length < 2) {
       toast.error('Enter a valid donor name.');
       return;
@@ -54,6 +56,7 @@ const BloodBankManagement = () => {
       toast.error('Expiry date must be in the future.');
       return;
     }
+    setSubmitting(true);
     try {
       await bloodBankService.createUnit(form);
       toast.success('Blood unit added.');
@@ -62,6 +65,8 @@ const BloodBankManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add blood unit.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -157,8 +162,8 @@ const BloodBankManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Save Unit</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Saving...' : 'Save Unit'}</button>
           </div>
         </form>
       </Modal>

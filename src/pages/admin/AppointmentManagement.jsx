@@ -37,6 +37,7 @@ const AppointmentManagement = () => {
   const [dateFilter, setDateFilter] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   // Hospital settings for print slip branding
   const [hospitalSettings, setHospitalSettings] = useState(null);
@@ -146,7 +147,8 @@ const AppointmentManagement = () => {
 
   const handleCancelSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedAppt) return;
+    if (!selectedAppt || submitting) return;
+    setSubmitting(true);
     try {
       await appointmentService.updateStatus(selectedAppt._id, {
         status: 'Cancelled',
@@ -162,6 +164,8 @@ const AppointmentManagement = () => {
       toast.error(err.response?.data?.message || 'Error cancelling appointment.', {
         title: 'Cancellation Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -184,6 +188,8 @@ const AppointmentManagement = () => {
 
   const handleRescheduleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await appointmentService.reschedule(selectedAppt._id, {
         appointmentDate: rescheduleData.appointmentDate,
@@ -198,6 +204,8 @@ const AppointmentManagement = () => {
       toast.error(err.response?.data?.message || 'Conflict: Unable to reschedule to that time slot.', {
         title: 'Reschedule Conflict'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -764,13 +772,14 @@ const AppointmentManagement = () => {
             <div className="d-flex justify-content-end gap-2 mt-4">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsCancelModalOpen(false)}
                 className="btn-secondary-custom"
               >
                 Keep Appointment
               </button>
-              <button type="submit" className="btn btn-danger">
-                Confirm Cancellation
+              <button type="submit" disabled={submitting} className="btn btn-danger">
+                {submitting ? 'Cancelling...' : 'Confirm Cancellation'}
               </button>
             </div>
           </form>
@@ -832,13 +841,14 @@ const AppointmentManagement = () => {
             <div className="d-flex justify-content-end gap-2 mt-4">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsRescheduleOpen(false)}
                 className="btn-secondary-custom"
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-primary-custom">
-                Confirm Reschedule
+              <button type="submit" disabled={submitting} className="btn-primary-custom">
+                {submitting ? 'Rescheduling...' : 'Confirm Reschedule'}
               </button>
             </div>
           </form>

@@ -13,6 +13,7 @@ import CredentialsSuccessModal from '../../components/common/CredentialsSuccessM
 import UserProfileModal from '../../components/common/UserProfileModal';
 import AdminResetPasswordModal from '../../components/common/AdminResetPasswordModal';
 import SearchableSelect from '../../components/common/SearchableSelect';
+import RequestQuotaModal from '../../components/common/RequestQuotaModal';
 import {
   IoAddOutline,
   IoSearchOutline,
@@ -33,7 +34,8 @@ import {
   IoListOutline,
   IoGridOutline,
   IoMailOutline,
-  IoCallOutline
+  IoCallOutline,
+  IoCarOutline
 } from 'react-icons/io5';
 import {
   handlePhoneInput,
@@ -52,8 +54,15 @@ const UserManagement = () => {
   const canCreateDoctors = perms.canManageDoctors !== false;
   const canCreatePatients = perms.canManagePatients !== false;
   const canCreateStaffs = perms.canManageStaffs !== false;
-  const canCreateAnyUser = canCreateDoctors || canCreatePatients || canCreateStaffs;
-  const defaultCreateRole = canCreateDoctors ? 'doctor' : canCreatePatients ? 'patient' : 'lab';
+  const canCreateDrivers = perms.canManageDrivers !== false;
+  const canCreateAnyUser = canCreateDoctors || canCreatePatients || canCreateStaffs || canCreateDrivers;
+  const defaultCreateRole = canCreateDoctors
+    ? 'doctor'
+    : canCreatePatients
+    ? 'patient'
+    : canCreateStaffs
+    ? 'lab'
+    : 'driver';
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -62,6 +71,7 @@ const UserManagement = () => {
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
 
   // Departments & available rooms for dynamic dropdowns
@@ -88,6 +98,7 @@ const UserManagement = () => {
   // Password visibility & copy feedback in Add Modal
   const [showAddPassword, setShowAddPassword] = useState(true);
   const [copiedAddPassword, setCopiedAddPassword] = useState(false);
+  const [quotaExceededModal, setQuotaExceededModal] = useState(null);
 
   // New user form state
   const [newUser, setNewUser] = useState({
@@ -199,6 +210,10 @@ const UserManagement = () => {
         ? 'Doc'
         : newUser.role === 'lab'
         ? 'Lab'
+        : newUser.role === 'nurse'
+        ? 'Nur'
+        : newUser.role === 'driver'
+        ? 'Drv'
         : newUser.role === 'admin'
         ? 'Adm'
         : 'Pat';
@@ -218,7 +233,13 @@ const UserManagement = () => {
 
   const handleOpenAddModal = () => {
     const rolePrefix =
-      defaultCreateRole === 'doctor' ? 'doc' : defaultCreateRole === 'lab' ? 'lab' : 'pat';
+      defaultCreateRole === 'doctor'
+        ? 'doc'
+        : defaultCreateRole === 'lab'
+        ? 'lab'
+        : defaultCreateRole === 'driver'
+        ? 'drv'
+        : 'pat';
     const initialPass = generateStrongPassword(rolePrefix);
     setNewUser({
       name: '',
@@ -241,6 +262,7 @@ const UserManagement = () => {
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (newUser.phone && !isValidOptionalPhone(newUser.phone)) {
       return toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Mobile Number' });
     }
@@ -250,6 +272,7 @@ const UserManagement = () => {
       });
     }
 
+    setSubmitting(true);
     try {
       await userService.createUser(newUser);
       setIsAddModalOpen(false);
@@ -269,17 +292,31 @@ const UserManagement = () => {
 
       fetchUsers();
     } catch (err) {
+      if (err.response?.data?.quotaExceeded) {
+        setIsAddModalOpen(false);
+        setQuotaExceededModal({
+          resourceType: err.response.data.resourceType || (newUser.role === 'driver' ? 'drivers' : 'doctors'),
+          resourceLabel: err.response.data.resourceLabel || (newUser.role === 'driver' ? 'Drivers' : 'Doctors'),
+          currentUsage: err.response.data.currentUsage || 0,
+          currentLimit: err.response.data.currentLimit || 0
+        });
+        return;
+      }
       toast.error(err.response?.data?.message || 'Error creating user account.', {
         title: 'Registration Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleUpdateUser = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (selectedUser.phone && !isValidOptionalPhone(selectedUser.phone)) {
       return toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Mobile Number' });
     }
+    setSubmitting(true);
     try {
       await userService.updateUser(selectedUser._id, {
         name: selectedUser.name,
@@ -296,6 +333,8 @@ const UserManagement = () => {
       toast.error(err.response?.data?.message || 'Error updating user.', {
         title: 'Update Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -483,38 +522,42 @@ const UserManagement = () => {
       {/* Quick Role Filter Badges */}
       <div className="d-flex flex-wrap gap-2 mb-3">
         {[
-          { key: 'all', label: 'All Users', icon: IoPeopleOutline },
-          { key: 'doctor', label: 'Doctors', icon: IoMedkitOutline },
-          { key: 'patient', label: 'Patients', icon: IoPeopleOutline },
-          { key: 'lab', label: 'Lab Specialists', icon: IoFlaskOutline }
-        ].map((filter) => {
-          const Icon = filter.icon;
-          const isActive = roleFilter === filter.key;
-          return (
-            <button
-              key={filter.key}
-              type="button"
-              onClick={() => {
-                setRoleFilter(filter.key);
-                setPage(1);
-              }}
-              className="btn btn-sm d-flex align-items-center gap-1"
-              style={{
-                backgroundColor: isActive ? 'var(--primary-blue, #10B981)' : '#FFFFFF',
-                color: isActive ? '#FFFFFF' : '#475569',
-                border: isActive ? 'none' : '1px solid #CBD5E1',
-                borderRadius: '20px',
-                padding: '0.35rem 0.85rem',
-                fontWeight: 650,
-                fontSize: '0.82rem',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <Icon size={15} />
-              {filter.label}
-            </button>
-          );
-        })}
+          { key: 'all', label: 'All Users', icon: IoPeopleOutline, visible: true },
+          { key: 'doctor', label: 'Doctors', icon: IoMedkitOutline, visible: canCreateDoctors },
+          { key: 'patient', label: 'Patients', icon: IoPeopleOutline, visible: canCreatePatients },
+          { key: 'lab', label: 'Lab Specialists', icon: IoFlaskOutline, visible: canCreateStaffs },
+          { key: 'nurse', label: 'Nurses', icon: IoPeopleOutline, visible: canCreateStaffs },
+          { key: 'driver', label: 'Drivers', icon: IoCarOutline, visible: canCreateDrivers }
+        ]
+          .filter((filter) => filter.visible)
+          .map((filter) => {
+            const Icon = filter.icon;
+            const isActive = roleFilter === filter.key;
+            return (
+              <button
+                key={filter.key}
+                type="button"
+                onClick={() => {
+                  setRoleFilter(filter.key);
+                  setPage(1);
+                }}
+                className="btn btn-sm d-flex align-items-center gap-1"
+                style={{
+                  backgroundColor: isActive ? 'var(--primary-blue, #10B981)' : '#FFFFFF',
+                  color: isActive ? '#FFFFFF' : '#475569',
+                  border: isActive ? 'none' : '1px solid #CBD5E1',
+                  borderRadius: '20px',
+                  padding: '0.35rem 0.85rem',
+                  fontWeight: 650,
+                  fontSize: '0.82rem',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <Icon size={15} />
+                {filter.label}
+              </button>
+            );
+          })}
       </div>
 
       <GlassCard className="mb-4">
@@ -545,10 +588,11 @@ const UserManagement = () => {
               className="form-select-custom"
             >
               <option value="all">Role: All Roles</option>
-              <option value="doctor">Doctors Only</option>
-              <option value="patient">Patients Only</option>
-              <option value="lab">Lab Staff Only</option>
-              <option value="nurse">Nursing Staff Only</option>
+              {canCreateDoctors && <option value="doctor">Doctors Only</option>}
+              {canCreatePatients && <option value="patient">Patients Only</option>}
+              {canCreateStaffs && <option value="lab">Lab Staff Only</option>}
+              {canCreateStaffs && <option value="nurse">Nursing Staff Only</option>}
+              {canCreateDrivers && <option value="driver">Drivers Only</option>}
             </select>
           </div>
 
@@ -711,7 +755,13 @@ const UserManagement = () => {
                                 : '#1D4ED8'
                           }}
                         >
-                          {u.role === 'lab' ? 'Lab Specialist' : u.role === 'nurse' ? 'Nursing Staff' : u.role}
+                          {u.role === 'lab'
+                            ? 'Lab Specialist'
+                            : u.role === 'nurse'
+                            ? 'Nursing Staff'
+                            : u.role === 'driver'
+                            ? 'Ambulance Driver'
+                            : u.role}
                         </span>
                       </div>
                     </div>
@@ -838,7 +888,15 @@ const UserManagement = () => {
                 onChange={(e) => {
                   const role = e.target.value;
                   const rolePrefix =
-                    role === 'doctor' ? 'Doc' : role === 'lab' ? 'Lab' : role === 'nurse' ? 'Nur' : 'Pat';
+                    role === 'doctor'
+                      ? 'Doc'
+                      : role === 'lab'
+                      ? 'Lab'
+                      : role === 'nurse'
+                      ? 'Nur'
+                      : role === 'driver'
+                      ? 'Drv'
+                      : 'Pat';
                   setNewUser({
                     ...newUser,
                     role,
@@ -851,6 +909,7 @@ const UserManagement = () => {
                 {canCreatePatients && <option value="patient">Patient</option>}
                 {canCreateStaffs && <option value="lab">Laboratory Specialist</option>}
                 {canCreateStaffs && <option value="nurse">Nursing Staff</option>}
+                {canCreateDrivers && <option value="driver">Driver / Ambulance Driver</option>}
               </select>
             </div>
 
@@ -1092,13 +1151,14 @@ const UserManagement = () => {
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setIsAddModalOpen(false)}
               className="btn-secondary-custom"
             >
               Cancel
             </button>
-            <button type="submit" className="btn-primary-custom d-flex align-items-center gap-2">
-              <IoCheckmarkCircle size={18} /> Provision & Issue Account
+            <button type="submit" disabled={submitting} className="btn-primary-custom d-flex align-items-center gap-2">
+              <IoCheckmarkCircle size={18} /> {submitting ? 'Provisioning...' : 'Provision & Issue Account'}
             </button>
           </div>
         </form>
@@ -1170,13 +1230,14 @@ const UserManagement = () => {
             <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsEditModalOpen(false)}
                 className="btn-secondary-custom"
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-primary-custom">
-                Save Modifications
+              <button type="submit" disabled={submitting} className="btn-primary-custom">
+                {submitting ? 'Saving...' : 'Save Modifications'}
               </button>
             </div>
           </form>
@@ -1240,6 +1301,21 @@ const UserManagement = () => {
         confirmText="Yes, Delete Permanently"
         confirmVariant="danger"
       />
+
+      {/* ==================== QUOTA EXCEEDED REQUEST MODAL ==================== */}
+      {quotaExceededModal && (
+        <RequestQuotaModal
+          isOpen={!!quotaExceededModal}
+          onClose={() => setQuotaExceededModal(null)}
+          resourceType={quotaExceededModal.resourceType}
+          resourceLabel={quotaExceededModal.resourceLabel}
+          currentLimit={quotaExceededModal.currentLimit}
+          currentUsage={quotaExceededModal.currentUsage}
+          onSuccess={() => {
+            fetchUsers();
+          }}
+        />
+      )}
     </div>
   );
 };

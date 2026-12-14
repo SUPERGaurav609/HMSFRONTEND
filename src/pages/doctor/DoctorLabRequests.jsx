@@ -31,6 +31,7 @@ const DoctorLabRequests = () => {
 
   // Order modal
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     patientId: '',
     testId: '',
@@ -78,12 +79,14 @@ const DoctorLabRequests = () => {
 
   const handleOrderSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.patientId || !formData.testId) {
       return toast.warning('Please select both patient and diagnostic test.', {
         title: 'Validation Notice'
       });
     }
 
+    setSubmitting(true);
     try {
       await labService.createRequest(formData);
       setIsOrderModalOpen(false);
@@ -96,6 +99,8 @@ const DoctorLabRequests = () => {
       toast.error(err.response?.data?.message || 'Error ordering test.', {
         title: 'Order Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -309,13 +314,14 @@ const DoctorLabRequests = () => {
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setIsOrderModalOpen(false)}
               className="btn-secondary-custom"
             >
               Cancel
             </button>
-            <button type="submit" className="btn-primary-custom">
-              Submit Test Order
+            <button type="submit" disabled={submitting} className="btn-primary-custom">
+              {submitting ? 'Submitting...' : 'Submit Test Order'}
             </button>
           </div>
         </form>

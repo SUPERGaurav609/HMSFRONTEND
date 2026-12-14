@@ -45,6 +45,7 @@ const DoctorManagement = () => {
   const [departments, setDepartments] = useState([]);
   const [availableRooms, setAvailableRooms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'grid'
@@ -178,6 +179,7 @@ const DoctorManagement = () => {
   // Handle Add Doctor
   const handleAddDoctor = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (newDoctor.phone && !isValidOptionalPhone(newDoctor.phone)) {
       toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Phone Number' });
       return;
@@ -186,6 +188,7 @@ const DoctorManagement = () => {
       toast.warning('Password must be at least 6 characters long.', { title: 'Weak Password' });
       return;
     }
+    setSubmitting(true);
     try {
       await userService.createUser({
         ...newDoctor,
@@ -233,16 +236,20 @@ const DoctorManagement = () => {
       toast.error(err.response?.data?.message || 'Error creating doctor account.', {
         title: 'Registration Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   // Handle Edit Doctor
   const handleUpdate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (selectedDoctor.user?.phone && !isValidOptionalPhone(selectedDoctor.user.phone)) {
       toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Phone Number' });
       return;
     }
+    setSubmitting(true);
     try {
       await doctorService.updateProfile(selectedDoctor.user._id, {
         specialization: selectedDoctor.specialization,
@@ -260,6 +267,8 @@ const DoctorManagement = () => {
       fetchDoctors();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Error updating profile.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -935,11 +944,11 @@ const DoctorManagement = () => {
           </div>
 
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddModalOpen(false)} className="btn-secondary-custom">
+            <button type="button" disabled={submitting} onClick={() => setIsAddModalOpen(false)} className="btn-secondary-custom">
               Cancel
             </button>
-            <button type="submit" className="btn-primary-custom">
-              Provision Doctor Account
+            <button type="submit" disabled={submitting} className="btn-primary-custom">
+              {submitting ? 'Provisioning...' : 'Provision Doctor Account'}
             </button>
           </div>
         </form>
@@ -1087,11 +1096,11 @@ const DoctorManagement = () => {
             </div>
 
             <div className="d-flex justify-content-end gap-2 mt-4">
-              <button type="button" onClick={() => setIsEditModalOpen(false)} className="btn-secondary-custom">
+              <button type="button" disabled={submitting} onClick={() => setIsEditModalOpen(false)} className="btn-secondary-custom">
                 Cancel
               </button>
-              <button type="submit" className="btn-primary-custom">
-                Save Doctor Changes
+              <button type="submit" disabled={submitting} className="btn-primary-custom">
+                {submitting ? 'Saving...' : 'Save Doctor Changes'}
               </button>
             </div>
           </form>

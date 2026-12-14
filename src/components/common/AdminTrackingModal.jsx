@@ -243,6 +243,30 @@ const AdminTrackingModal = ({ isOpen, onClose, admin }) => {
               </div>
             </div>
 
+            {/* Drivers Quota */}
+            <div className="col-12 col-md-6">
+              <div className="p-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                    🚑 Registered Drivers
+                  </span>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A' }}>
+                    {usage.drivers?.current || 0} / {quotas.maxDrivers ?? '5'}
+                  </span>
+                </div>
+                <div className="progress" style={{ height: '7px' }}>
+                  <div
+                    className={`progress-bar ${getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5) > 85 ? 'bg-danger' : 'bg-info'}`}
+                    style={{ width: `${getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5)}%` }}
+                  />
+                </div>
+                <div className="d-flex justify-content-between mt-1" style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                  <span>{getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5)}% consumed</span>
+                  <span>Permission: {permissions.canManageDrivers !== false ? 'Enabled' : 'Restricted'}</span>
+                </div>
+              </div>
+            </div>
+
             {/* Registered Patients */}
             <div className="col-12 col-md-6">
               <div className="p-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>

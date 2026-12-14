@@ -345,6 +345,35 @@ const SuperAdminAdminTrackingPage = () => {
                 </GlassCard>
               </div>
 
+              {/* Drivers Card */}
+              <div className="col-12 col-md-6 col-xl-4">
+                <GlassCard className="p-3 h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <div className="d-flex align-items-center gap-2">
+                      <div style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: '#E0F2FE', color: '#0284C7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <IoPersonOutline size={18} />
+                      </div>
+                      <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1E293B' }}>Registered Drivers</span>
+                    </div>
+                    <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0F172A' }}>
+                      {usage.drivers?.current || 0} / {quotas.maxDrivers ?? 5}
+                    </span>
+                  </div>
+                  <div className="progress mb-2" style={{ height: '8px', borderRadius: '4px' }}>
+                    <div
+                      className={`progress-bar ${getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5) > 85 ? 'bg-danger' : 'bg-info'}`}
+                      style={{ width: `${getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5)}%` }}
+                    />
+                  </div>
+                  <div className="d-flex justify-content-between" style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                    <span>{getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5)}% consumed</span>
+                    <span style={{ fontWeight: 600, color: permissions.canManageDrivers !== false ? '#16A34A' : '#E11D48' }}>
+                      {permissions.canManageDrivers !== false ? '✓ Add Permitted' : '✗ Add Restricted'}
+                    </span>
+                  </div>
+                </GlassCard>
+              </div>
+
               {/* Total Registered Patients */}
               <div className="col-12 col-md-6 col-xl-4">
                 <GlassCard className="p-3 h-100">

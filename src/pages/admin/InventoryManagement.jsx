@@ -15,6 +15,7 @@ const InventoryManagement = () => {
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({ name: '', category: 'Consumables', quantity: '', reorderLevel: 10, unitPrice: '' });
 
@@ -34,6 +35,7 @@ const InventoryManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const quantity = Number(form.quantity);
     const reorderLevel = Number(form.reorderLevel);
     const unitPrice = Number(form.unitPrice || 0);
@@ -53,6 +55,7 @@ const InventoryManagement = () => {
       toast.error('Unit price must be valid.');
       return;
     }
+    setSubmitting(true);
     try {
       await inventoryService.createItem(form);
       toast.success('Inventory item added.');
@@ -61,6 +64,8 @@ const InventoryManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add item.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -138,8 +143,8 @@ const InventoryManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Save Item</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Saving...' : 'Save Item'}</button>
           </div>
         </form>
       </Modal>

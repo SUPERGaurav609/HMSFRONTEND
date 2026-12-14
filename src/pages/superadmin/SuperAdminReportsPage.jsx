@@ -69,7 +69,8 @@ const SuperAdminReportsPage = () => {
       'Staff (Used / Max)',
       'Beds (Used / Max)',
       'Departments (Used / Max)',
-      'Labs (Used / Max)'
+      'Labs (Used / Max)',
+      'Drivers (Used / Max)'
     ];
 
     const rows = adminCapacity.map((adm) => [
@@ -80,7 +81,8 @@ const SuperAdminReportsPage = () => {
       `${adm.consumed?.staffs || 0} / ${adm.quotas?.maxStaffs || 0}`,
       `${adm.consumed?.beds || 0} / ${adm.quotas?.maxBeds || 0}`,
       `${adm.consumed?.departments || 0} / ${adm.quotas?.maxDepartments || 0}`,
-      `${adm.consumed?.labs || 0} / ${adm.quotas?.maxLabs || 0}`
+      `${adm.consumed?.labs || 0} / ${adm.quotas?.maxLabs || 0}`,
+      `${adm.consumed?.drivers || 0} / ${adm.quotas?.maxDrivers ?? 5}`
     ]);
 
     const csvContent =
@@ -291,12 +293,13 @@ const SuperAdminReportsPage = () => {
                 <th style={{ color: '#475569', fontWeight: 700, fontSize: '0.78rem', textTransform: 'uppercase' }}>Beds (Used / Max)</th>
                 <th style={{ color: '#475569', fontWeight: 700, fontSize: '0.78rem', textTransform: 'uppercase' }}>Departments (Used / Max)</th>
                 <th style={{ color: '#475569', fontWeight: 700, fontSize: '0.78rem', textTransform: 'uppercase' }}>Labs (Used / Max)</th>
+                <th style={{ color: '#475569', fontWeight: 700, fontSize: '0.78rem', textTransform: 'uppercase' }}>Drivers (Used / Max)</th>
               </tr>
             </thead>
             <tbody>
               {adminCapacity.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-4 text-muted">
+                  <td colSpan={8} className="text-center py-4 text-muted">
                     No administrator records found.
                   </td>
                 </tr>
@@ -372,6 +375,11 @@ const SuperAdminReportsPage = () => {
                       <td>
                         <span className="fw-semibold text-slate-700" style={{ fontSize: '0.82rem' }}>
                           {adm.consumed?.labs || 0} / {adm.quotas?.maxLabs || 0}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="fw-semibold text-slate-700" style={{ fontSize: '0.82rem' }}>
+                          {adm.consumed?.drivers || 0} / {adm.quotas?.maxDrivers ?? 5}
                         </span>
                       </td>
                     </tr>

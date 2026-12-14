@@ -10,6 +10,8 @@ const NurseProfile = () => {
   const { toast } = useToast();
   const [form, setForm] = useState({ name: '', email: '', phone: '', avatar: '' });
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
     authService.getMe().then((res) => {
@@ -20,24 +22,32 @@ const NurseProfile = () => {
 
   const saveProfile = async (event) => {
     event.preventDefault();
+    if (savingProfile) return;
+    setSavingProfile(true);
     try {
       await userService.updateMyProfile(form);
       toast.success('Profile updated.');
       refreshUser();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Profile update failed.');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
   const updatePassword = async (event) => {
     event.preventDefault();
+    if (savingPassword) return;
     if (password.newPassword !== password.confirmPassword) return toast.error('New passwords do not match.');
+    setSavingPassword(true);
     try {
       await authService.updatePassword(password);
       toast.success('Password updated.');
       setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Password update failed.');
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -63,7 +73,7 @@ const NurseProfile = () => {
                   <input className="form-control-custom" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} />
                 </div>
               </div>
-              <button type="submit" className="btn-primary-custom mt-3">Save Profile</button>
+              <button type="submit" disabled={savingProfile} className="btn-primary-custom mt-3">{savingProfile ? 'Saving...' : 'Save Profile'}</button>
             </form>
           </GlassCard>
         </div>
@@ -76,7 +86,7 @@ const NurseProfile = () => {
                 <input type="password" required placeholder="New password" className="form-control-custom" value={password.newPassword} onChange={(event) => setPassword({ ...password, newPassword: event.target.value })} />
                 <input type="password" required placeholder="Confirm new password" className="form-control-custom" value={password.confirmPassword} onChange={(event) => setPassword({ ...password, confirmPassword: event.target.value })} />
               </div>
-              <button type="submit" className="btn-secondary-custom mt-3">Update Password</button>
+              <button type="submit" disabled={savingPassword} className="btn-secondary-custom mt-3">{savingPassword ? 'Updating...' : 'Update Password'}</button>
             </form>
           </GlassCard>
         </div>

@@ -22,6 +22,7 @@ const NurseCareRecords = () => {
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [shiftFilter, setShiftFilter] = useState('All');
   const [refreshKey, setRefreshKey] = useState(0);
   const [form, setForm] = useState({ ...emptyForm, nurseName: user?.name || '' });
@@ -68,8 +69,10 @@ const NurseCareRecords = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (submitting) return;
     if (!form.patientId) return toast.error('Please select an admitted patient.');
     if (form.careNotes.trim().length < 3) return toast.error('Care notes must be at least 3 characters.');
+    setSubmitting(true);
     try {
       await nursingService.createNote({ ...form, nurseName: form.nurseName || user?.name });
       toast.success('Nursing care record saved.');
@@ -78,6 +81,8 @@ const NurseCareRecords = () => {
       refreshData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save care record.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -204,8 +209,8 @@ const NurseCareRecords = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Save Care Record</button>
+            <button type="button" disabled={submitting} onClick={() => setOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Saving...' : 'Save Care Record'}</button>
           </div>
         </form>
       </Modal>

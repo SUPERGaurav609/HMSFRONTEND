@@ -71,7 +71,8 @@ const SuperAdminAdminManagement = () => {
     maxStaffs: '',
     maxBeds: '',
     maxDepartments: '',
-    maxLabs: ''
+    maxLabs: '',
+    maxDrivers: ''
   };
 
   const defaultPermissions = {
@@ -82,7 +83,8 @@ const SuperAdminAdminManagement = () => {
     canManageLabs: false,
     canManagePatients: false,
     canManageAppointments: false,
-    canManageSettings: false
+    canManageSettings: false,
+    canManageDrivers: false
   };
 
   // Form state
@@ -162,7 +164,8 @@ const SuperAdminAdminManagement = () => {
           maxStaffs: Number(formData.quotas.maxStaffs) || 50,
           maxBeds: Number(formData.quotas.maxBeds) || 100,
           maxDepartments: Number(formData.quotas.maxDepartments) || 20,
-          maxLabs: Number(formData.quotas.maxLabs) || 50
+          maxLabs: Number(formData.quotas.maxLabs) || 50,
+          maxDrivers: formData.quotas.maxDrivers !== '' ? Number(formData.quotas.maxDrivers) : 5
         },
         permissions: formData.permissions
       };
@@ -212,7 +215,8 @@ const SuperAdminAdminManagement = () => {
           maxStaffs: Number(formData.quotas.maxStaffs) || 50,
           maxBeds: Number(formData.quotas.maxBeds) || 100,
           maxDepartments: Number(formData.quotas.maxDepartments) || 20,
-          maxLabs: Number(formData.quotas.maxLabs) || 50
+          maxLabs: Number(formData.quotas.maxLabs) || 50,
+          maxDrivers: formData.quotas.maxDrivers !== '' ? Number(formData.quotas.maxDrivers) : 5
         },
         permissions: formData.permissions
       });
@@ -322,7 +326,7 @@ const SuperAdminAdminManagement = () => {
         return (
           <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4, whiteSpace: 'nowrap' }}>
             <div>🩺 Doctors: <b>{q.maxDoctors}</b> • 🛏️ Beds: <b>{q.maxBeds}</b></div>
-            <div style={{ color: '#64748B' }}>🏥 Depts: <b>{q.maxDepartments}</b> • 🔬 Labs: <b>{q.maxLabs}</b></div>
+            <div style={{ color: '#64748B' }}>🏥 Depts: <b>{q.maxDepartments}</b> • 🔬 Labs: <b>{q.maxLabs}</b> • 🚑 Drivers: <b>{q.maxDrivers ?? 5}</b></div>
           </div>
         );
       }
@@ -705,7 +709,7 @@ const SuperAdminAdminManagement = () => {
                 />
               </div>
 
-              <div className="col-6 col-md-6">
+              <div className="col-6 col-md-4">
                 <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Lab Tests</label>
                 <input
                   type="number"
@@ -715,6 +719,22 @@ const SuperAdminAdminManagement = () => {
                     setFormData({
                       ...formData,
                       quotas: { ...formData.quotas, maxLabs: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Drivers</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxDrivers}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxDrivers: e.target.value }
                     })
                   }
                   className="form-control-custom py-1"
@@ -854,6 +874,22 @@ const SuperAdminAdminManagement = () => {
                     }
                   />
                   <span>Can Manage Settings</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageDrivers}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageDrivers: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Drivers</span>
                 </label>
               </div>
             </div>
@@ -997,7 +1033,7 @@ const SuperAdminAdminManagement = () => {
                 />
               </div>
 
-              <div className="col-6 col-md-6">
+              <div className="col-6 col-md-4">
                 <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Lab Tests</label>
                 <input
                   type="number"
@@ -1007,6 +1043,22 @@ const SuperAdminAdminManagement = () => {
                     setFormData({
                       ...formData,
                       quotas: { ...formData.quotas, maxLabs: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Drivers</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxDrivers}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxDrivers: e.target.value }
                     })
                   }
                   className="form-control-custom py-1"
@@ -1146,6 +1198,22 @@ const SuperAdminAdminManagement = () => {
                     }
                   />
                   <span>Can Manage Settings</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageDrivers}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageDrivers: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Add Drivers</span>
                 </label>
               </div>
             </div>

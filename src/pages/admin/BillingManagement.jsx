@@ -23,6 +23,7 @@ const BillingManagement = () => {
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [paymentModal, setPaymentModal] = useState({ open: false, invoice: null });
   const [refundModal, setRefundModal] = useState({ open: false, invoice: null });
   const [paymentForm, setPaymentForm] = useState({ amount: '', paymentMethod: 'Cash', reference: '', note: '' });
@@ -59,6 +60,7 @@ const BillingManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const amount = Number(form.amount);
     const paidAmount = Number(form.paidAmount || 0);
     if (!form.patientId) {
@@ -77,6 +79,7 @@ const BillingManagement = () => {
       toast.error('Paid amount must be between 0 and the total amount.');
       return;
     }
+    setSubmitting(true);
     try {
       await billingService.createInvoice(form);
       toast.success('Invoice generated.');
@@ -85,6 +88,8 @@ const BillingManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to generate invoice.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -96,6 +101,7 @@ const BillingManagement = () => {
 
   const handlePayment = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const invoice = paymentModal.invoice;
     const amount = Number(paymentForm.amount);
     const outstanding = Math.max(0, invoice.amount - invoice.paidAmount);
@@ -107,6 +113,7 @@ const BillingManagement = () => {
       toast.error(`Payment cannot exceed ₹${outstanding}.`);
       return;
     }
+    setSubmitting(true);
     try {
       await billingService.recordPayment(invoice._id, paymentForm);
       toast.success('Payment recorded.');
@@ -114,6 +121,8 @@ const BillingManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to record payment.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -125,6 +134,7 @@ const BillingManagement = () => {
 
   const handleRefund = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const invoice = refundModal.invoice;
     const amount = Number(refundForm.amount);
     const refundable = Math.max(0, invoice.paidAmount - (invoice.refundedAmount || 0));
@@ -140,6 +150,7 @@ const BillingManagement = () => {
       toast.error('Refund reason is required.');
       return;
     }
+    setSubmitting(true);
     try {
       await billingService.refundInvoice(invoice._id, refundForm);
       toast.success('Refund recorded.');
@@ -147,6 +158,8 @@ const BillingManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to record refund.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -290,8 +303,8 @@ const BillingManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Generate Invoice</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Generating...' : 'Generate Invoice'}</button>
           </div>
         </form>
       </Modal>
@@ -326,8 +339,8 @@ const BillingManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setPaymentModal({ open: false, invoice: null })} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Record Payment</button>
+            <button type="button" disabled={submitting} onClick={() => setPaymentModal({ open: false, invoice: null })} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Recording...' : 'Record Payment'}</button>
           </div>
         </form>
       </Modal>
@@ -362,8 +375,8 @@ const BillingManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setRefundModal({ open: false, invoice: null })} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Record Refund</button>
+            <button type="button" disabled={submitting} onClick={() => setRefundModal({ open: false, invoice: null })} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Recording...' : 'Record Refund'}</button>
           </div>
         </form>
       </Modal>

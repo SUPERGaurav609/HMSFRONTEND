@@ -19,6 +19,7 @@ const OTManagement = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     surgeryName: '',
@@ -54,6 +55,8 @@ const OTManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await otService.createSurgery(form);
       toast.success('Surgery scheduled in Operation Theater.');
@@ -61,6 +64,8 @@ const OTManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to schedule surgery.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -217,8 +222,8 @@ const OTManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Schedule Surgery</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Scheduling...' : 'Schedule Surgery'}</button>
           </div>
         </form>
       </Modal>

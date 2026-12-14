@@ -36,6 +36,7 @@ import ReportsSettings from './pages/admin/ReportsSettings';
 import HospitalSettings from './pages/admin/HospitalSettings';
 import AdminProfilePage from './pages/admin/AdminProfilePage';
 import AdminQuotaTrackingPage from './pages/admin/AdminQuotaTrackingPage';
+import DriverManagement from './pages/admin/DriverManagement';
 
 // Super Admin Pages
 import SuperAdminDashboard from './pages/superadmin/SuperAdminDashboard';
@@ -76,6 +77,10 @@ import NurseDashboard from './pages/nurse/NurseDashboard';
 import NurseCareRecords from './pages/nurse/NurseCareRecords';
 import NurseDutyRoster from './pages/nurse/NurseDutyRoster';
 import NurseProfile from './pages/nurse/NurseProfile';
+
+// Driver Pages
+import DriverDashboard from './pages/driver/DriverDashboard';
+import DriverProfile from './pages/driver/DriverProfile';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
 import LoadingSpinner from './components/common/LoadingSpinner';
@@ -142,7 +147,7 @@ function App() {
           element={
             <ProtectedRoute
               allowedRoles={['admin']}
-              requiredPermission={['canManageDoctors', 'canManageStaffs', 'canManagePatients']}
+              requiredPermission={['canManageDoctors', 'canManageStaffs', 'canManagePatients', 'canManageDrivers']}
             >
               <UserManagement />
             </ProtectedRoute>
@@ -181,6 +186,14 @@ function App() {
         <Route path="nursing" element={<NursingManagement />} />
         <Route path="blood-bank" element={<BloodBankManagement />} />
         <Route path="ambulance" element={<AmbulanceManagement />} />
+        <Route
+          path="drivers"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageDrivers">
+              <DriverManagement />
+            </ProtectedRoute>
+          }
+        />
         <Route path="inventory" element={<InventoryManagement />} />
         <Route path="hr" element={<HRManagement />} />
         <Route path="notifications" element={<NotificationManagement />} />
@@ -303,6 +316,19 @@ function App() {
         <Route path="results" element={<LabResultEntry />} />
         <Route path="catalog" element={<LabTestCatalog />} />
         <Route path="profile" element={<LabProfilePage />} />
+      </Route>
+
+      {/* Driver Module */}
+      <Route
+        path="/driver"
+        element={
+          <ProtectedRoute allowedRoles={['driver']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="dashboard" element={<DriverDashboard />} />
+        <Route path="profile" element={<DriverProfile />} />
       </Route>
 
       {/* 404 Fallback */}

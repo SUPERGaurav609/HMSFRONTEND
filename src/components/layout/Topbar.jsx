@@ -198,6 +198,21 @@ const Topbar = ({ toggleMobile }) => {
                   </button>
                 )}
 
+                {role === 'driver' && (
+                  <button
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      navigate('/driver/profile');
+                    }}
+                    className="btn btn-sm w-100 text-start d-flex align-items-center gap-2 px-2.5 py-2 rounded border-0"
+                    style={{ fontSize: '0.82rem', color: '#1E293B', fontWeight: 550, transition: 'background-color 0.15s ease' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F1F5F9')}
+                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                  >
+                    <IoPersonOutline size={16} color="var(--primary-green, #059669)" /> Driver Profile
+                  </button>
+                )}
+
                 {role === 'doctor' && (
                   <>
                     <button

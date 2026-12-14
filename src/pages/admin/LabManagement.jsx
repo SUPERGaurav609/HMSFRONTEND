@@ -52,6 +52,7 @@ const LabManagement = () => {
   const [requests, setRequests] = useState([]);
   const [specialists, setSpecialists] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [specialistViewMode, setSpecialistViewMode] = useState('list'); // 'list' | 'grid'
 
   // Filters
@@ -135,6 +136,7 @@ const LabManagement = () => {
 
   const handleCreateLabUser = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (newLabUser.phone && !isValidOptionalPhone(newLabUser.phone)) {
       return toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Mobile Number' });
     }
@@ -144,6 +146,7 @@ const LabManagement = () => {
       });
     }
 
+    setSubmitting(true);
     try {
       await userService.createUser({
         name: newLabUser.name,
@@ -181,6 +184,8 @@ const LabManagement = () => {
       toast.error(err.response?.data?.message || 'Failed to create laboratory user.', {
         title: 'Creation Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -213,6 +218,8 @@ const LabManagement = () => {
   // Create Test
   const handleCreateTest = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await labService.createTest(newTest);
       setIsAddModalOpen(false);
@@ -246,13 +253,16 @@ const LabManagement = () => {
       toast.error(err.response?.data?.message || 'Error creating lab test.', {
         title: 'Creation Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   // Update Test
   const handleUpdateTest = async (e) => {
     e.preventDefault();
-    if (!selectedTest) return;
+    if (!selectedTest || submitting) return;
+    setSubmitting(true);
     try {
       await labService.updateTest(selectedTest._id, {
         testName: selectedTest.testName,
@@ -275,6 +285,8 @@ const LabManagement = () => {
       toast.error(err.response?.data?.message || 'Error updating lab test.', {
         title: 'Update Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -338,10 +350,11 @@ const LabManagement = () => {
   // Specialist Handlers
   const handleUpdateSpecialist = async (e) => {
     e.preventDefault();
-    if (!selectedSpecialist) return;
+    if (!selectedSpecialist || submitting) return;
     if (selectedSpecialist.phone && !isValidOptionalPhone(selectedSpecialist.phone)) {
       return toast.warning(PHONE_ERROR_MSG, { title: 'Invalid Mobile Number' });
     }
+    setSubmitting(true);
     try {
       await userService.updateUser(selectedSpecialist._id, {
         name: selectedSpecialist.name,
@@ -358,6 +371,8 @@ const LabManagement = () => {
       toast.error(err.response?.data?.message || 'Error updating specialist.', {
         title: 'Update Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1348,13 +1363,14 @@ const LabManagement = () => {
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setIsAddModalOpen(false)}
               className="btn-secondary-custom"
             >
               Cancel
             </button>
-            <button type="submit" className="btn-primary-custom">
-              Save Test to Catalog
+            <button type="submit" disabled={submitting} className="btn-primary-custom">
+              {submitting ? 'Saving...' : 'Save Test to Catalog'}
             </button>
           </div>
         </form>
@@ -1502,13 +1518,14 @@ const LabManagement = () => {
             <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsEditModalOpen(false)}
                 className="btn-secondary-custom"
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-primary-custom">
-                Save Modifications
+              <button type="submit" disabled={submitting} className="btn-primary-custom">
+                {submitting ? 'Saving...' : 'Save Modifications'}
               </button>
             </div>
           </form>
@@ -1725,6 +1742,7 @@ const LabManagement = () => {
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setIsAddLabUserModalOpen(false)}
               className="btn btn-light border"
             >
@@ -1732,10 +1750,11 @@ const LabManagement = () => {
             </button>
             <button
               type="submit"
+              disabled={submitting}
               className="btn btn-primary d-flex align-items-center gap-2"
               style={{ fontWeight: 600 }}
             >
-              <IoPersonAddOutline size={18} /> Provision Lab Account
+              <IoPersonAddOutline size={18} /> {submitting ? 'Provisioning...' : 'Provision Lab Account'}
             </button>
           </div>
         </form>
@@ -1836,13 +1855,14 @@ const LabManagement = () => {
             <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsEditSpecialistModalOpen(false)}
                 className="btn btn-light border"
               >
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary" style={{ fontWeight: 650 }}>
-                Save Modifications
+              <button type="submit" disabled={submitting} className="btn btn-primary" style={{ fontWeight: 650 }}>
+                {submitting ? 'Saving...' : 'Save Modifications'}
               </button>
             </div>
           </form>

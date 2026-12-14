@@ -29,6 +29,7 @@ const LabTestCatalog = () => {
 
   // Add & Edit modal
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [confirmTest, setConfirmTest] = useState(null);
   const [currentTest, setCurrentTest] = useState({
@@ -128,6 +129,7 @@ const LabTestCatalog = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
 
     if (!currentTest.testName.trim() || !currentTest.testCode.trim() || !currentTest.sampleType.trim()) {
@@ -137,6 +139,7 @@ const LabTestCatalog = () => {
       return setError('Test name, unique test code, and specimen sample type are required.');
     }
 
+    setSubmitting(true);
     try {
       if (isEditing) {
         await labService.updateTest(currentTest._id, currentTest);
@@ -160,6 +163,8 @@ const LabTestCatalog = () => {
       });
       setError(err.response?.data?.message || 'Error saving diagnostic test.');
       setTimeout(() => setError(''), 4500);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -464,13 +469,14 @@ const LabTestCatalog = () => {
           <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setIsModalOpen(false)}
               className="btn-secondary-custom"
             >
               Cancel
             </button>
-            <button type="submit" className="btn-primary-custom">
-              {isEditing ? 'Save Changes' : 'Add Test to Catalog'}
+            <button type="submit" disabled={submitting} className="btn-primary-custom">
+              {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Test to Catalog'}
             </button>
           </div>
         </form>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ambulanceService } from '../../services/api';
+import { ambulanceService, userService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -12,16 +12,22 @@ import { IoAddOutline } from 'react-icons/io5';
 const AmbulanceManagement = () => {
   const { toast } = useToast();
   const [trips, setTrips] = useState([]);
+  const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const [form, setForm] = useState({ vehicleNumber: '', driverName: '', driverPhone: '', patientName: '', pickupLocation: '', dropLocation: 'Hospital ER' });
+  const [form, setForm] = useState({ vehicleNumber: '', driverId: '', driverName: '', driverPhone: '', patientName: '', pickupLocation: '', dropLocation: 'Hospital ER' });
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      const res = await ambulanceService.getTrips();
-      setTrips(res.data?.trips || []);
+      const [tripRes, driverRes] = await Promise.all([
+        ambulanceService.getTrips(),
+        userService.getUsers({ role: 'driver', status: 'active', limit: 100 })
+      ]);
+      setTrips(tripRes.data?.trips || []);
+      setDrivers(driverRes.data?.users || []);
     } catch {
       toast.error('Failed to load ambulance trips.');
     } finally {
@@ -33,6 +39,7 @@ const AmbulanceManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!form.vehicleNumber.trim() || form.vehicleNumber.trim().length < 2) {
       toast.error('Enter a valid vehicle number.');
       return;
@@ -41,14 +48,17 @@ const AmbulanceManagement = () => {
       toast.error('Enter a valid driver name.');
       return;
     }
+    setSubmitting(true);
     try {
       await ambulanceService.createTrip(form);
       toast.success('Ambulance dispatched.');
       setIsAddOpen(false);
-      setForm({ vehicleNumber: '', driverName: '', driverPhone: '', patientName: '', pickupLocation: '', dropLocation: 'Hospital ER' });
+      setForm({ vehicleNumber: '', driverId: '', driverName: '', driverPhone: '', patientName: '', pickupLocation: '', dropLocation: 'Hospital ER' });
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to dispatch ambulance.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -109,8 +119,38 @@ const AmbulanceManagement = () => {
               <input type="text" required placeholder="UP32-AB-1080" className="form-control-custom" value={form.vehicleNumber} onChange={(e) => setForm({ ...form, vehicleNumber: e.target.value })} />
             </div>
             <div className="col-md-6">
-              <label className="form-label-custom">Driver Name *</label>
-              <input type="text" required className="form-control-custom" value={form.driverName} onChange={(e) => setForm({ ...form, driverName: e.target.value })} />
+              <label className="form-label-custom">Driver *</label>
+              {drivers.length > 0 ? (
+                <select
+                  required
+                  className="form-select-custom"
+                  value={form.driverId}
+                  onChange={(e) => {
+                    const selected = drivers.find((d) => d._id === e.target.value);
+                    setForm({
+                      ...form,
+                      driverId: e.target.value,
+                      driverName: selected?.name || '',
+                      driverPhone: selected?.phone || ''
+                    });
+                  }}
+                >
+                  <option value="">-- Select Registered Driver --</option>
+                  {drivers.map((d) => (
+                    <option key={d._id} value={d._id}>
+                      {d.name} {d.phone ? `(${d.phone})` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  required
+                  className="form-control-custom"
+                  value={form.driverName}
+                  onChange={(e) => setForm({ ...form, driverName: e.target.value })}
+                />
+              )}
             </div>
             <div className="col-md-6">
               <label className="form-label-custom">Patient Name</label>
@@ -122,8 +162,8 @@ const AmbulanceManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Dispatch</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Dispatching...' : 'Dispatch'}</button>
           </div>
         </form>
       </Modal>

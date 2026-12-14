@@ -40,6 +40,7 @@ const HRManagement = () => {
   // const [leaves, setLeaves] = useState([]);
   // const [payroll, setPayroll] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   // const [attendanceDate, setAttendanceDate] = useState(today());
   // const [payrollMonth, setPayrollMonth] = useState(currentMonth());
   const [isEmployeeOpen, setIsEmployeeOpen] = useState(false);
@@ -92,6 +93,8 @@ const HRManagement = () => {
 
   const handleCreateEmployee = async (event) => {
     event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await hrService.createEmployee(employeeForm);
       toast.success('Employee added.');
@@ -100,6 +103,8 @@ const HRManagement = () => {
       await refresh();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add employee.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -297,7 +302,7 @@ const HRManagement = () => {
             <div className="col-md-6"><label className="form-label-custom">Phone</label><input type="tel" maxLength={30} className="form-control-custom" value={employeeForm.phone} onChange={(event) => setEmployeeForm({ ...employeeForm, phone: event.target.value })} /></div>
             <div className="col-12"><label className="form-label-custom">Monthly Salary (₹) *</label><input type="number" min="0" step="0.01" required className="form-control-custom" value={employeeForm.salary} onChange={(event) => setEmployeeForm({ ...employeeForm, salary: event.target.value })} /></div>
           </div>
-          <div className="d-flex justify-content-end gap-2 mt-4"><button type="button" className="btn-secondary-custom" onClick={() => setIsEmployeeOpen(false)}>Cancel</button><button className="btn-primary-custom">Save Employee</button></div>
+          <div className="d-flex justify-content-end gap-2 mt-4"><button type="button" disabled={submitting} className="btn-secondary-custom" onClick={() => setIsEmployeeOpen(false)}>Cancel</button><button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Saving...' : 'Save Employee'}</button></div>
         </form>
       </Modal>
 

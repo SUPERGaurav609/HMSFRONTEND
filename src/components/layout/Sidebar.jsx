@@ -17,7 +17,8 @@ import {
   MdSettings,
   MdDomain,
   MdHotel,
-  MdLogout
+  MdLogout,
+  MdDirectionsCar
 } from 'react-icons/md';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 import HospitalBrandLogo from '../common/HospitalBrandLogo';
@@ -81,6 +82,9 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         }
         clinicalItems.push({ name: 'Emergency & Triage', path: '/admin/emergency', icon: MdLocalHospital });
         clinicalItems.push({ name: 'Ambulance Fleet', path: '/admin/ambulance', icon: MdLocalHospital });
+        if (perms.canManageDrivers !== false) {
+          clinicalItems.push({ name: 'Driver Management', path: '/admin/drivers', icon: MdDirectionsCar });
+        }
         clinicalItems.push({ name: 'OT Management', path: '/admin/ot', icon: MdAssignment });
         clinicalItems.push({ name: 'Nursing Care', path: '/admin/nursing', icon: MdLocalHospital });
 
@@ -98,7 +102,8 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         if (
           perms.canManageDoctors !== false ||
           perms.canManageStaffs !== false ||
-          perms.canManagePatients !== false
+          perms.canManagePatients !== false ||
+          perms.canManageDrivers !== false
         ) {
           diagnosticItems.push({ name: 'User Management', path: '/admin/users', icon: MdPeople });
         }
@@ -235,6 +240,21 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             title: 'My Account',
             items: [
               { name: 'Staff Profile', path: '/lab/profile', icon: MdPerson }
+            ]
+          }
+        ];
+      case 'driver':
+        return [
+          {
+            title: 'Driver Console',
+            items: [
+              { name: 'Dashboard', path: '/driver/dashboard', icon: MdDashboard }
+            ]
+          },
+          {
+            title: 'My Account',
+            items: [
+              { name: 'Profile', path: '/driver/profile', icon: MdPerson }
             ]
           }
         ];

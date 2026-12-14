@@ -37,6 +37,7 @@ const HospitalSettings = () => {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingBranch, setSavingBranch] = useState(false);
   const [branches, setBranches] = useState([]);
   const [branchForm, setBranchForm] = useState({
     name: '',
@@ -78,10 +79,12 @@ const HospitalSettings = () => {
 
   const handleCreateBranch = async (e) => {
     e.preventDefault();
+    if (savingBranch) return;
     if (!branchForm.name.trim() || !branchForm.code.trim() || branchForm.address.trim().length < 5) {
       toast.error('Branch name, code, and address are required.');
       return;
     }
+    setSavingBranch(true);
     try {
       await settingService.createBranch(branchForm);
       toast.success('Hospital branch created.');
@@ -90,6 +93,8 @@ const HospitalSettings = () => {
       setBranches(res.data?.branches || []);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create branch.');
+    } finally {
+      setSavingBranch(false);
     }
   };
 
@@ -447,7 +452,7 @@ const HospitalSettings = () => {
             <div className="col-md-2"><input className="form-control-custom" placeholder="Code, e.g. MAIN" value={branchForm.code} onChange={(e) => setBranchForm({ ...branchForm, code: e.target.value.toUpperCase() })} /></div>
             <div className="col-md-3"><input className="form-control-custom" placeholder="Branch address" value={branchForm.address} onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })} /></div>
             <div className="col-md-2"><input className="form-control-custom" placeholder="Phone" value={branchForm.phone} onChange={(e) => setBranchForm({ ...branchForm, phone: e.target.value })} /></div>
-            <div className="col-md-2 d-grid"><button type="submit" className="btn-primary-custom">Add Branch</button></div>
+            <div className="col-md-2 d-grid"><button type="submit" disabled={savingBranch} className="btn-primary-custom">{savingBranch ? 'Adding...' : 'Add Branch'}</button></div>
           </form>
           {branches.length === 0 ? (
             <div className="text-secondary small">No additional branches configured.</div>

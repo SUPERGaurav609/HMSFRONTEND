@@ -86,6 +86,8 @@ export const AuthProvider = ({ children }) => {
         return '/lab/dashboard';
       case 'nurse':
         return '/nurse/dashboard';
+      case 'driver':
+        return '/driver/dashboard';
       case 'patient':
         return '/patient/dashboard';
       default:

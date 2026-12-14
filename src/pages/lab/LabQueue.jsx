@@ -48,6 +48,7 @@ const LabQueue = () => {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [detailReq, setDetailReq] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const fetchRequests = async () => {
     try {
@@ -100,7 +101,8 @@ const LabQueue = () => {
   // Submit Sample Collection
   const handleCollectSubmit = async (e) => {
     e.preventDefault();
-    if (!collectReq) return;
+    if (!collectReq || submitting) return;
+    setSubmitting(true);
     try {
       await labService.updateRequestStatus(collectReq._id, {
         status: 'Sample Collected',
@@ -117,17 +119,21 @@ const LabQueue = () => {
       toast.error(err.response?.data?.message || 'Error recording sample collection.', {
         title: 'Collection Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   // Submit Rejection
   const handleRejectSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!rejectionReason.trim()) {
       return toast.warning('Clinical rejection reason is mandatory.', {
         title: 'Validation Notice'
       });
     }
+    setSubmitting(true);
     try {
       await labService.updateRequestStatus(rejectReq._id, {
         status: 'Rejected',
@@ -144,6 +150,8 @@ const LabQueue = () => {
       toast.error(err.response?.data?.message || 'Error rejecting sample request.', {
         title: 'Rejection Failed'
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -537,13 +545,14 @@ const LabQueue = () => {
             <div className="d-flex justify-content-end gap-2 mt-4">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsCollectModalOpen(false)}
                 className="btn-secondary-custom"
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-primary-custom">
-                <IoFlaskOutline size={16} /> Confirm Specimen Received
+              <button type="submit" disabled={submitting} className="btn-primary-custom">
+                <IoFlaskOutline size={16} /> {submitting ? 'Confirming...' : 'Confirm Specimen Received'}
               </button>
             </div>
           </form>
@@ -577,13 +586,14 @@ const LabQueue = () => {
             <div className="d-flex justify-content-end gap-2 mt-4">
               <button
                 type="button"
+                disabled={submitting}
                 onClick={() => setIsRejectModalOpen(false)}
                 className="btn-secondary-custom"
               >
                 Cancel
               </button>
-              <button type="submit" className="btn-danger-custom">
-                Confirm Sample Rejection
+              <button type="submit" disabled={submitting} className="btn-danger-custom">
+                {submitting ? 'Rejecting...' : 'Confirm Sample Rejection'}
               </button>
             </div>
           </form>

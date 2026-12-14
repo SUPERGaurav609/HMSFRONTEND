@@ -22,6 +22,7 @@ const RadiologyManagement = () => {
   const [completeOrder, setCompleteOrder] = useState(null);
   const [completeForm, setCompleteForm] = useState({ findings: '', impression: '' });
   const [completing, setCompleting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
@@ -55,6 +56,8 @@ const RadiologyManagement = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
     try {
       await radiologyService.createOrder(form);
       toast.success('Radiology scan ordered.');
@@ -63,6 +66,8 @@ const RadiologyManagement = () => {
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create radiology order.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -236,8 +241,8 @@ const RadiologyManagement = () => {
             </div>
           </div>
           <div className="d-flex justify-content-end gap-2 mt-4">
-            <button type="button" onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
-            <button type="submit" className="btn-primary-custom">Create Order</button>
+            <button type="button" disabled={submitting} onClick={() => setIsAddOpen(false)} className="btn-secondary-custom">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Creating...' : 'Create Order'}</button>
           </div>
         </form>
       </Modal>

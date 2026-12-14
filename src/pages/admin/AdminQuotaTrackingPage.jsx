@@ -16,11 +16,12 @@ import {
   IoInformationCircleOutline,
   IoEyeOutline
 } from 'react-icons/io5';
-import { MdAssignment, MdLocalHospital, MdHotel, MdBiotech, MdDomain, MdPeople } from 'react-icons/md';
+import { MdAssignment, MdLocalHospital, MdHotel, MdBiotech, MdDomain, MdPeople, MdDirectionsCar } from 'react-icons/md';
 
 const resourceLabels = {
   doctors: { label: 'Doctors', icon: MdLocalHospital, color: '#10B981' },
   staffs: { label: 'Staff & Lab Accounts', icon: MdPeople, color: '#0EA5E9' },
+  drivers: { label: 'Drivers', icon: MdDirectionsCar, color: '#0284C7' },
   beds: { label: 'Hospital Beds', icon: MdHotel, color: '#F59E0B' },
   departments: { label: 'Clinical Departments', icon: MdDomain, color: '#6366F1' },
   labs: { label: 'Lab Test Catalog', icon: MdBiotech, color: '#EC4899' }
@@ -259,7 +260,7 @@ const AdminQuotaTrackingPage = () => {
         <div className="d-flex align-items-center gap-2.5">
           <IoInformationCircleOutline size={22} color="#0D9488" />
           <div style={{ fontSize: '0.82rem', color: '#134E4A' }}>
-            Whenever any resource limit (Doctors, Beds, Staff, Departments, Labs) is exhausted, submitting an extension request here will alert the <strong>Super Administrator</strong> for review and allocation.
+            Whenever any resource limit (Doctors, Drivers, Beds, Staff, Departments, Labs) is exhausted, submitting an extension request here will alert the <strong>Super Administrator</strong> for review and allocation.
           </div>
         </div>
         <div className="d-flex align-items-center gap-1">
