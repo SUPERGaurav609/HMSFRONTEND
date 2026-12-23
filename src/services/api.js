@@ -306,8 +306,13 @@ export const hrService = {
 };
 
 export const notificationService = {
-  getNotifications: (params) => API.get('/notifications', { params }),
+  getSent: (params) => API.get('/notifications/sent', { params }),
+  getMy: (params) => API.get('/notifications/my', { params }),
   sendNotification: (data) => API.post('/notifications', data),
+  markRead: (id) => API.patch(`/notifications/${id}/read`),
+  markAllRead: () => API.patch('/notifications/read-all'),
+  registerFcmToken: (data) => API.post('/notifications/fcm-token', data),
+  removeFcmToken: (data) => API.delete('/notifications/fcm-token', { data }),
   deleteNotification: (id) => API.delete(`/notifications/${id}`)
 };
 

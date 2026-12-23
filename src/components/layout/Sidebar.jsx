@@ -19,7 +19,8 @@ import {
   MdDomain,
   MdHotel,
   MdLogout,
-  MdDirectionsCar
+  MdDirectionsCar,
+  MdNotifications
 } from 'react-icons/md';
 import HospitalBrandLogo from '../common/HospitalBrandLogo';
 import hmsLogo from '../../assets/hms-logo.png';
@@ -64,6 +65,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'Account & Security',
             items: [
+              { name: 'Notifications', path: '/superadmin/notifications', icon: MdNotifications },
               { name: 'My Profile', path: '/superadmin/profile', icon: MdPerson }
             ]
           }
@@ -179,6 +181,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             title: 'Schedule & Profile',
             items: [
               { name: 'Availability & Hours', path: '/doctor/schedule', icon: MdSchedule },
+              { name: 'Notifications', path: '/doctor/notifications', icon: MdNotifications },
               { name: 'Doctor Profile', path: '/doctor/profile', icon: MdPerson }
             ]
           }
@@ -208,6 +211,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'My Account',
             items: [
+              { name: 'Notifications', path: '/patient/notifications', icon: MdNotifications },
               { name: 'Profile & Settings', path: '/patient/profile', icon: MdPerson }
             ]
           }
@@ -225,6 +229,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'My Account',
             items: [
+              { name: 'Notifications', path: '/nurse/notifications', icon: MdNotifications },
               { name: 'Profile', path: '/nurse/profile', icon: MdPerson }
             ]
           }
@@ -254,6 +259,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'My Account',
             items: [
+              { name: 'Notifications', path: '/lab/notifications', icon: MdNotifications },
               { name: 'Staff Profile', path: '/lab/profile', icon: MdPerson }
             ]
           }
@@ -276,6 +282,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'My Account',
             items: [
+              { name: 'Notifications', path: '/radiology/notifications', icon: MdNotifications },
               { name: 'Profile', path: '/radiology/profile', icon: MdPerson }
             ]
           }
@@ -297,6 +304,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'My Account',
             items: [
+              { name: 'Notifications', path: '/staff/notifications', icon: MdNotifications },
               { name: 'My Profile', path: '/staff/profile', icon: MdPerson }
             ]
           }
@@ -314,6 +322,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'My Account',
             items: [
+              { name: 'Notifications', path: '/driver/notifications', icon: MdNotifications },
               { name: 'Profile', path: '/driver/profile', icon: MdPerson }
             ]
           }

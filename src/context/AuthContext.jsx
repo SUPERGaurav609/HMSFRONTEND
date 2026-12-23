@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { authService } from '../services/api';
+import { requestPermissionAndSyncFcm, removeStoredFcmToken } from '../utils/fcmHelper';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 
 const AuthContext = createContext();
@@ -9,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('hms_token') || null);
   const [loading, setLoading] = useState(true);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const fcmSyncAttemptedForUserRef = useRef(null);
 
   // Initialize auth state
   useEffect(() => {
@@ -32,6 +34,15 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, []);
 
+  // Automatically request notification permission & sync FCM token when user enters any panel
+  useEffect(() => {
+    const uid = user?._id || user?.id;
+    if (!uid || !token) return;
+    if (fcmSyncAttemptedForUserRef.current === uid) return;
+    fcmSyncAttemptedForUserRef.current = uid;
+    requestPermissionAndSyncFcm({ userId: uid }).catch(() => {});
+  }, [user?._id, user?.id, token]);
+
   const login = async (email, password) => {
     const res = await authService.login({ email, password });
     const { token: receivedToken, user: receivedUser } = res.data;
@@ -39,6 +50,9 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('hms_user', JSON.stringify(receivedUser));
     setToken(receivedToken);
     setUser(receivedUser);
+    const uid = receivedUser?._id || receivedUser?.id;
+    fcmSyncAttemptedForUserRef.current = uid;
+    requestPermissionAndSyncFcm({ userId: uid }).catch(() => {});
     return receivedUser;
   };
 
@@ -49,10 +63,15 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('hms_user', JSON.stringify(receivedUser));
     setToken(receivedToken);
     setUser(receivedUser);
+    const uid = receivedUser?._id || receivedUser?.id;
+    fcmSyncAttemptedForUserRef.current = uid;
+    requestPermissionAndSyncFcm({ userId: uid }).catch(() => {});
     return receivedUser;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await removeStoredFcmToken();
+    fcmSyncAttemptedForUserRef.current = null;
     localStorage.removeItem('hms_token');
     localStorage.removeItem('hms_user');
     setToken(null);

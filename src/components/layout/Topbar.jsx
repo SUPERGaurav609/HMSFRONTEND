@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { notificationService } from '../../services/api';
+import { useToast } from '../../context/ToastContext';
+import { requestPermissionAndSyncFcm, listenForegroundFcm } from '../../utils/fcmHelper';
 import { resolveAssetUrl } from '../../utils/fileUrl';
 import {
   IoMenu,
@@ -9,17 +12,26 @@ import {
   IoSettingsOutline,
   IoChevronDown,
   IoChevronBack,
-  IoChevronForward
+  IoChevronForward,
+  IoNotificationsOutline,
+  IoCheckmarkDoneOutline
 } from 'react-icons/io5';
 
 const Topbar = ({ toggleMobile, collapsed, toggleCollapsed }) => {
   const { user, role, logout, confirmLogout } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [fcmTokenCount, setFcmTokenCount] = useState(0);
   const [avatarError, setAvatarError] = useState(false);
   const profileRef = useRef(null);
+  const notifRef = useRef(null);
+  const lastSeenNotifIdRef = useRef(null);
 
   useEffect(() => {
     setAvatarError(false);
@@ -59,11 +71,108 @@ const Topbar = ({ toggleMobile, collapsed, toggleCollapsed }) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setShowProfileMenu(false);
       }
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setShowNotifMenu(false);
+      }
     };
 
     document.addEventListener('mousedown', handleOutsideClick);
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  const fetchMyNotifications = async (notifyBrowser = false) => {
+    if (!user) return;
+    try {
+      const res = await notificationService.getMy({ limit: 15 });
+      const list = res.data?.notifications || [];
+      setNotifications(list);
+      setUnreadCount(res.data?.unreadCount || 0);
+      setFcmTokenCount(res.data?.fcmTokenCount || 0);
+
+      const latestUnread = list.find((n) => !n.read);
+      if (
+        notifyBrowser &&
+        latestUnread &&
+        lastSeenNotifIdRef.current &&
+        latestUnread._id !== lastSeenNotifIdRef.current &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted'
+      ) {
+        new window.Notification(latestUnread.title, { body: latestUnread.message });
+      }
+      if (list[0]?._id) {
+        lastSeenNotifIdRef.current = list[0]._id;
+      }
+    } catch {
+      // Keep polling silent
+    }
+  };
+
+  useEffect(() => {
+    if (!user) return undefined;
+    fetchMyNotifications(false);
+    const interval = setInterval(() => fetchMyNotifications(true), 25000);
+    let unsubscribeFcm = () => {};
+    listenForegroundFcm((payload) => {
+      const title = payload?.notification?.title || payload?.data?.title || 'Hospital Alert';
+      const body = payload?.notification?.body || payload?.data?.body || '';
+      toast.info(body || title, { title });
+      if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+        new window.Notification(title, { body, icon: '/favicon.svg' });
+      }
+      fetchMyNotifications(false);
+    }).then((unsub) => {
+      if (typeof unsub === 'function') unsubscribeFcm = unsub;
+    }).catch(() => {});
+
+    return () => {
+      clearInterval(interval);
+      unsubscribeFcm();
+    };
+  }, [user?.id, user?._id]);
+
+  const handleNotificationClick = async (notif) => {
+    try {
+      if (!notif.read) {
+        await notificationService.markRead(notif._id);
+        setNotifications((prev) => prev.map((n) => (n._id === notif._id ? { ...n, read: true } : n)));
+        setUnreadCount((c) => Math.max(0, c - 1));
+      }
+    } catch {
+      // ignore mark read failure during navigation
+    }
+    setShowNotifMenu(false);
+    if (notif.actionUrl) {
+      navigate(notif.actionUrl);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      setUnreadCount(0);
+    } catch {
+      toast.error('Could not mark notifications as read.');
+    }
+  };
+
+  const handleEnableBrowserAndFcm = async () => {
+    try {
+      const result = await requestPermissionAndSyncFcm({
+        userId: user?._id || user?.id
+      });
+      if (!result.granted) {
+        toast.warning('Browser notifications are blocked/denied. Allow notifications in browser site settings.');
+        return;
+      }
+      setFcmTokenCount(result.fcmTokenCount || 1);
+      toast.success('Push alerts enabled & synced!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to enable push alerts.');
+    }
+  };
 
   return (
     <header className="h-[70px] sticky top-0 z-40 flex items-center justify-between px-4 sm:px-6 bg-white/85 backdrop-blur-md border-b border-slate-200/70 shadow-xs">
@@ -96,8 +205,182 @@ const Topbar = ({ toggleMobile, collapsed, toggleCollapsed }) => {
         </div>
       </div>
 
-      {/* Right side: profile */}
+      {/* Right side: notifications bell & profile */}
       <div className="d-flex align-items-center gap-2">
+        {/* In-App + FCM Notification Bell */}
+        <div ref={notifRef} style={{ position: 'relative' }}>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !showNotifMenu;
+              setShowNotifMenu(next);
+              setShowProfileMenu(false);
+              if (next) fetchMyNotifications(false);
+            }}
+            className="btn btn-sm d-flex align-items-center justify-content-center border position-relative"
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: '5px',
+              backgroundColor: showNotifMenu ? '#ECFDF5' : '#FFFFFF',
+              borderColor: showNotifMenu ? '#10B981' : '#E2E8F0',
+              color: showNotifMenu ? '#059669' : '#334155'
+            }}
+            title="Panel Notifications & FCM Push Alerts"
+          >
+            <IoNotificationsOutline size={19} />
+            {unreadCount > 0 && (
+              <span
+                style={{
+                  position: 'absolute',
+                  top: '-5px',
+                  right: '-5px',
+                  minWidth: '18px',
+                  height: '18px',
+                  padding: '0 4px',
+                  borderRadius: '999px',
+                  backgroundColor: '#EF4444',
+                  color: '#FFFFFF',
+                  fontSize: '0.66rem',
+                  fontWeight: 800,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '2px solid #FFFFFF'
+                }}
+              >
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
+          </button>
+
+          {showNotifMenu && (
+            <div
+              className="glass-dropdown"
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 8px)',
+                right: 0,
+                width: 'min(360px, calc(100vw - 24px))',
+                backgroundColor: '#FFFFFF',
+                borderRadius: '5px',
+                border: '1px solid #E2E8F0',
+                boxShadow: '0 14px 35px -4px rgba(15, 23, 42, 0.16), 0 6px 14px -2px rgba(15, 23, 42, 0.08)',
+                zIndex: 1050,
+                overflow: 'hidden'
+              }}
+            >
+              <div className="d-flex justify-content-between align-items-center px-3 py-2.5 border-bottom" style={{ backgroundColor: '#F8FAFC' }}>
+                <div>
+                  <strong style={{ fontSize: '0.88rem', color: '#0F172A' }}>Notifications</strong>
+                  {unreadCount > 0 && (
+                    <span className="ms-2 badge bg-danger" style={{ fontSize: '0.68rem' }}>{unreadCount} new</span>
+                  )}
+                </div>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="btn btn-sm btn-link p-0 text-decoration-none d-flex align-items-center gap-1"
+                    style={{ fontSize: '0.74rem', fontWeight: 700, color: '#059669' }}
+                  >
+                    <IoCheckmarkDoneOutline size={14} /> Mark all read
+                  </button>
+                )}
+              </div>
+
+              <div style={{ maxHeight: '310px', overflowY: 'auto' }}>
+                {notifications.length === 0 ? (
+                  <div className="p-4 text-center" style={{ fontSize: '0.82rem', color: '#64748B' }}>
+                    No panel notifications yet.
+                  </div>
+                ) : (
+                  notifications.map((n) => (
+                    <div
+                      key={n._id}
+                      onClick={() => handleNotificationClick(n)}
+                      className="px-3 py-2.5 border-bottom"
+                      style={{
+                        cursor: 'pointer',
+                        backgroundColor: n.read ? '#FFFFFF' : '#F0FDF4',
+                        transition: 'background-color 0.15s ease'
+                      }}
+                    >
+                      <div className="d-flex justify-content-between align-items-start gap-2">
+                        <div style={{ fontWeight: n.read ? 600 : 800, fontSize: '0.82rem', color: '#0F172A' }}>
+                          {!n.read && (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                width: '7px',
+                                height: '7px',
+                                borderRadius: '50%',
+                                backgroundColor: '#10B981',
+                                marginRight: '6px'
+                              }}
+                            />
+                          )}
+                          {n.title}
+                        </div>
+                        {n.priority && n.priority !== 'Normal' && (
+                          <span
+                            className={`badge ${n.priority === 'Urgent' ? 'bg-danger' : 'bg-warning text-dark'}`}
+                            style={{ fontSize: '0.64rem' }}
+                          >
+                            {n.priority}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '2px', lineHeight: 1.4 }}>
+                        {n.message}
+                      </div>
+                      <div className="d-flex justify-content-between align-items-center mt-1" style={{ fontSize: '0.68rem', color: '#94A3B8' }}>
+                        <span>{n.senderName || 'Hospital Desk'} ({n.senderRole || 'system'})</span>
+                        <span>{new Date(n.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="px-3 py-2 border-top" style={{ backgroundColor: '#F8FAFC', fontSize: '0.74rem' }}>
+                <div className="d-flex justify-content-between align-items-center gap-2">
+                  <span style={{ color: '#475569', fontWeight: 600 }}>
+                    Push Alerts:{' '}
+                    <strong style={{ color: fcmTokenCount > 0 && typeof window !== 'undefined' && window.Notification?.permission === 'granted' ? '#059669' : '#D97706' }}>
+                      {fcmTokenCount > 0 && typeof window !== 'undefined' && window.Notification?.permission === 'granted' ? 'Active' : 'Disabled'}
+                    </strong>
+                  </span>
+                  <div className="d-flex align-items-center gap-3">
+                    {!(fcmTokenCount > 0 && typeof window !== 'undefined' && window.Notification?.permission === 'granted') && (
+                      <button
+                        type="button"
+                        onClick={handleEnableBrowserAndFcm}
+                        className="btn btn-sm btn-link p-0 text-decoration-none"
+                        style={{ fontSize: '0.72rem', fontWeight: 700, color: '#059669' }}
+                      >
+                        Enable Push
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNotifMenu(false);
+                        const base = role === 'radiologist' ? 'radiology' : role;
+                        navigate(`/${base}/notifications`);
+                      }}
+                      className="btn btn-sm btn-link p-0 text-decoration-none"
+                      style={{ fontSize: '0.73rem', fontWeight: 700, color: '#0F172A' }}
+                    >
+                      View All →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* User Profile Pill & Dropdown */}
         <div ref={profileRef} style={{ position: 'relative' }}>
           <div

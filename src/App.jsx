@@ -102,6 +102,9 @@ import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffBloodBank from './pages/staff/StaffBloodBank';
 import StaffProfilePage from './pages/staff/StaffProfilePage';
 
+// Shared Panel Pages
+import PanelNotifications from './pages/common/PanelNotifications';
+
 import ProtectedRoute from './components/common/ProtectedRoute';
 import LoadingSpinner from './components/common/LoadingSpinner';
 
@@ -149,6 +152,7 @@ function App() {
         <Route path="quota-requests" element={<SuperAdminQuotaRequestsPage />} />
         <Route path="reports" element={<SuperAdminReportsPage />} />
         <Route path="audit-logs" element={<SuperAdminAuditLogsPage />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<SuperAdminProfilePage />} />
       </Route>
 
@@ -297,6 +301,7 @@ function App() {
         <Route path="blood-bank" element={<PatientBloodBank />} />
         <Route path="billing" element={<PatientBilling />} />
         <Route path="insurance" element={<PatientInsurance />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<PatientProfilePage />} />
       </Route>
 
@@ -317,6 +322,7 @@ function App() {
         <Route path="radiology" element={<DoctorRadiology />} />
         <Route path="blood-bank" element={<DoctorBloodBank />} />
         <Route path="schedule" element={<DoctorSchedule />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<DoctorProfilePage />} />
       </Route>
 
@@ -332,6 +338,7 @@ function App() {
         <Route path="dashboard" element={<NurseDashboard />} />
         <Route path="care" element={<NurseCareRecords />} />
         <Route path="roster" element={<NurseDutyRoster />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<NurseProfile />} />
       </Route>
 
@@ -349,6 +356,7 @@ function App() {
         <Route path="results" element={<LabResultEntry />} />
         <Route path="catalog" element={<LabTestCatalog />} />
         <Route path="blood-bank" element={<LabBloodBank />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<LabProfilePage />} />
       </Route>
 
@@ -364,6 +372,7 @@ function App() {
         <Route path="dashboard" element={<RadiologyDashboard />} />
         <Route path="orders" element={<RadiologyWorkQueue />} />
         <Route path="catalog" element={<RadiologyCatalog />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<RadiologyProfile />} />
       </Route>
 
@@ -379,6 +388,7 @@ function App() {
         <Route path="dashboard" element={<DriverDashboard />} />
         <Route path="trips" element={<DriverTrips />} />
         <Route path="vehicle" element={<DriverVehicle />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<DriverProfile />} />
       </Route>
 
@@ -398,6 +408,7 @@ function App() {
         <Route path="certificates" element={<CertificateManagement />} />
         <Route path="blood-bank" element={<StaffBloodBank />} />
         <Route path="billing" element={<BillingManagement />} />
+        <Route path="notifications" element={<PanelNotifications />} />
         <Route path="profile" element={<StaffProfilePage />} />
       </Route>
 
