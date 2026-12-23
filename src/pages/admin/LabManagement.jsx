@@ -4,6 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
+import { CardsGridSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
@@ -1078,10 +1079,7 @@ const LabManagement = () => {
             emptyMessage="No laboratory specialists found."
           />
         ) : loading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status"></div>
-            <div className="text-secondary mt-2" style={{ fontSize: '0.86rem' }}>Loading laboratory specialists...</div>
-          </div>
+          <CardsGridSkeleton count={6} />
         ) : filteredSpecialists.length === 0 ? (
           <div className="text-center py-5 text-secondary" style={{ fontSize: '0.9rem' }}>
             No laboratory specialists found.

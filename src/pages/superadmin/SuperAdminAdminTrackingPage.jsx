@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import BlockAdminModal from '../../components/common/BlockAdminModal';
+import { PageSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoArrowBackOutline,
   IoStatsChartOutline,
@@ -112,10 +113,7 @@ const SuperAdminAdminTrackingPage = () => {
       />
 
       {loading ? (
-        <GlassCard className="py-5 text-center text-muted">
-          <div className="spinner-border text-primary spinner-border-sm me-2" />
-          Loading real-time resource allocations and administrative telemetry...
-        </GlassCard>
+        <PageSkeleton label="Loading administrative telemetry" />
       ) : (
         <div>
           {/* Top Admin Identity & Status Card */}
@@ -369,6 +367,35 @@ const SuperAdminAdminTrackingPage = () => {
                     <span>{getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5)}% consumed</span>
                     <span style={{ fontWeight: 600, color: permissions.canManageDrivers !== false ? '#16A34A' : '#E11D48' }}>
                       {permissions.canManageDrivers !== false ? '✓ Add Permitted' : '✗ Add Restricted'}
+                    </span>
+                  </div>
+                </GlassCard>
+              </div>
+
+              {/* Ambulances Card */}
+              <div className="col-12 col-md-6 col-xl-4">
+                <GlassCard className="p-3 h-100">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <div className="d-flex align-items-center gap-2">
+                      <div style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: '#FEF2F2', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <IoPersonOutline size={18} />
+                      </div>
+                      <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1E293B' }}>Ambulance Fleet</span>
+                    </div>
+                    <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0F172A' }}>
+                      {usage.ambulances?.current || 0} / {quotas.maxAmbulances ?? 5}
+                    </span>
+                  </div>
+                  <div className="progress mb-2" style={{ height: '8px', borderRadius: '4px' }}>
+                    <div
+                      className={`progress-bar ${getPercent(usage.ambulances?.current, quotas.maxAmbulances ?? 5) > 85 ? 'bg-danger' : 'bg-danger'}`}
+                      style={{ width: `${getPercent(usage.ambulances?.current, quotas.maxAmbulances ?? 5)}%` }}
+                    />
+                  </div>
+                  <div className="d-flex justify-content-between" style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                    <span>{getPercent(usage.ambulances?.current, quotas.maxAmbulances ?? 5)}% consumed</span>
+                    <span style={{ fontWeight: 600, color: permissions.canManageAmbulances !== false ? '#16A34A' : '#E11D48' }}>
+                      {permissions.canManageAmbulances !== false ? '✓ Fleet Permitted' : '✗ Fleet Restricted'}
                     </span>
                   </div>
                 </GlassCard>

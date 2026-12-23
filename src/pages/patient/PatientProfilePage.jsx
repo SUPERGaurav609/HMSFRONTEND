@@ -2,9 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { patientService, authService, userService } from '../../services/api';
+import { resolveAssetUrl } from '../../utils/fileUrl';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatusBadge from '../../components/common/StatusBadge';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   MdPerson,
   MdLock,
@@ -350,7 +352,7 @@ const PatientProfilePage = () => {
                 >
                   {formData.avatar ? (
                     <img
-                      src={formData.avatar}
+                      src={resolveAssetUrl(formData.avatar)}
                       alt={formData.name || 'Patient'}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
@@ -510,10 +512,7 @@ const PatientProfilePage = () => {
             </div>
 
             {loading ? (
-              <div className="p-5 text-center text-secondary">
-                <div className="spinner-border text-primary spinner-border-sm me-2" role="status" />
-                Loading profile credentials...
-              </div>
+              <InlineListSkeleton rows={4} />
             ) : activeTab === 'personal' ? (
               <form onSubmit={handleProfileSubmit}>
                 {/* 1. General Info */}

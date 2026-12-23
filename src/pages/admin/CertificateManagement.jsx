@@ -928,7 +928,7 @@ const CertificateManagement = () => {
       <PageHeader
         title="Certificates, Letters & Patient Documents"
         subtitle="Generate official Refer Letters, Birth & Death Certificates, Discharge Letters, and manage uploaded patient documents"
-        action={
+        actionButton={
           <div className="d-flex flex-wrap gap-2">
             <button
               type="button"

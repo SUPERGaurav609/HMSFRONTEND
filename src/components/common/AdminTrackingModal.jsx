@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Modal from './Modal';
+import { InlineListSkeleton } from './SkeletonLoader';
 import { userService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -57,10 +58,7 @@ const AdminTrackingModal = ({ isOpen, onClose, admin }) => {
       title={`Live Tracking & Quotas: ${admin?.name || 'Administrator'}`}
     >
       {loading ? (
-        <div className="py-5 text-center text-muted">
-          <div className="spinner-border text-primary spinner-border-sm me-2" />
-          Loading real-time admin records and resource consumption...
-        </div>
+        <InlineListSkeleton rows={5} />
       ) : (
         <div>
           {/* Header Summary Card */}
@@ -263,6 +261,30 @@ const AdminTrackingModal = ({ isOpen, onClose, admin }) => {
                 <div className="d-flex justify-content-between mt-1" style={{ fontSize: '0.72rem', color: '#64748B' }}>
                   <span>{getPercent(usage.drivers?.current, quotas.maxDrivers ?? 5)}% consumed</span>
                   <span>Permission: {permissions.canManageDrivers !== false ? 'Enabled' : 'Restricted'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Ambulances Quota */}
+            <div className="col-12 col-md-6">
+              <div className="p-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                <div className="d-flex justify-content-between align-items-center mb-1">
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155' }}>
+                    🚨 Ambulance Fleet
+                  </span>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0F172A' }}>
+                    {usage.ambulances?.current || 0} / {quotas.maxAmbulances ?? '5'}
+                  </span>
+                </div>
+                <div className="progress" style={{ height: '7px' }}>
+                  <div
+                    className={`progress-bar ${getPercent(usage.ambulances?.current, quotas.maxAmbulances ?? 5) > 85 ? 'bg-danger' : 'bg-info'}`}
+                    style={{ width: `${getPercent(usage.ambulances?.current, quotas.maxAmbulances ?? 5)}%` }}
+                  />
+                </div>
+                <div className="d-flex justify-content-between mt-1" style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                  <span>{getPercent(usage.ambulances?.current, quotas.maxAmbulances ?? 5)}% consumed</span>
+                  <span>Permission: {permissions.canManageAmbulances !== false ? 'Enabled' : 'Restricted'}</span>
                 </div>
               </div>
             </div>

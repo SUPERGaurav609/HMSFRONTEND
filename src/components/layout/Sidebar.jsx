@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import config from '../../config/appConfig';
+import { resolveAssetUrl } from '../../utils/fileUrl';
 import {
   MdDashboard,
   MdPeople,
@@ -20,12 +21,17 @@ import {
   MdLogout,
   MdDirectionsCar
 } from 'react-icons/md';
-import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 import HospitalBrandLogo from '../common/HospitalBrandLogo';
+import hmsLogo from '../../assets/hms-logo.png';
 
 const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
   const { role, user, logout, confirmLogout } = useAuth();
   const [isHovered, setIsHovered] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar]);
 
   // When user collapsed sidebar, hovering temporarily expands it!
   const isExpanded = !collapsed || isHovered;
@@ -80,11 +86,13 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         if (perms.canManageAppointments !== false) {
           clinicalItems.push({ name: 'OPD Management', path: '/admin/opd', icon: MdEventNote });
         }
-        clinicalItems.push({ name: 'Emergency & Triage', path: '/admin/emergency', icon: MdLocalHospital });
-        clinicalItems.push({ name: 'Ambulance Fleet', path: '/admin/ambulance', icon: MdLocalHospital });
         if (perms.canManageDrivers !== false) {
           clinicalItems.push({ name: 'Driver Management', path: '/admin/drivers', icon: MdDirectionsCar });
         }
+        if (perms.canManageAmbulances !== false) {
+          clinicalItems.push({ name: 'Ambulance Fleet', path: '/admin/ambulance', icon: MdLocalHospital });
+        }
+        clinicalItems.push({ name: 'Emergency & Triage', path: '/admin/emergency', icon: MdLocalHospital });
         clinicalItems.push({ name: 'OT Management', path: '/admin/ot', icon: MdAssignment });
         clinicalItems.push({ name: 'Nursing Care', path: '/admin/nursing', icon: MdLocalHospital });
 
@@ -95,9 +103,9 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
         diagnosticItems.push({ name: 'Radiology & Imaging', path: '/admin/radiology', icon: MdBiotech });
         diagnosticItems.push({ name: 'Blood Bank', path: '/admin/blood-bank', icon: MdBiotech });
         diagnosticItems.push({ name: 'Inventory & Stock', path: '/admin/inventory', icon: MdAssignment });
+        diagnosticItems.push({ name: 'Insurance Claims (TPA)', path: '/admin/insurance', icon: MdAssignment });
         diagnosticItems.push({ name: 'Patient Billing', path: '/admin/billing', icon: MdAssignment });
         diagnosticItems.push({ name: 'Income & Expenses', path: '/admin/accounts', icon: MdBarChart });
-        diagnosticItems.push({ name: 'Insurance Claims (TPA)', path: '/admin/insurance', icon: MdAssignment });
         diagnosticItems.push({ name: 'Notifications', path: '/admin/notifications', icon: MdEventNote });
         diagnosticItems.push({ name: 'Certificates & Docs', path: '/admin/certificates', icon: MdAssignment });
         if (
@@ -162,7 +170,9 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             title: 'Clinical Orders',
             items: [
               { name: 'Prescriptions', path: '/doctor/prescriptions', icon: MdAssignment },
-              { name: 'Lab Test Requests', path: '/doctor/lab-requests', icon: MdBiotech }
+              { name: 'Lab Test Requests', path: '/doctor/lab-requests', icon: MdBiotech },
+              { name: 'Radiology Scans', path: '/doctor/radiology', icon: MdLocalHospital },
+              { name: 'Blood Bank Stock', path: '/doctor/blood-bank', icon: MdLocalHospital }
             ]
           },
           {
@@ -182,14 +192,17 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
               { name: 'Find Doctors', path: '/patient/doctors', icon: MdLocalHospital },
               { name: 'Book Appointment', path: '/patient/book', icon: MdEventNote },
               { name: 'My Appointments', path: '/patient/appointments', icon: MdSchedule },
-              { name: 'My Billing', path: '/patient/billing', icon: MdAssignment }
+              { name: 'My Billing', path: '/patient/billing', icon: MdAssignment },
+              { name: 'Insurance Claims', path: '/patient/insurance', icon: MdAssignment }
             ]
           },
           {
             title: 'Health Records',
             items: [
               { name: 'Consultation Records', path: '/patient/medical-records', icon: MdHistory },
-              { name: 'Lab Reports', path: '/patient/lab-reports', icon: MdBiotech }
+              { name: 'Lab Reports', path: '/patient/lab-reports', icon: MdBiotech },
+              { name: 'Radiology & Imaging', path: '/patient/radiology', icon: MdLocalHospital },
+              { name: 'Blood Bank', path: '/patient/blood-bank', icon: MdLocalHospital }
             ]
           },
           {
@@ -232,15 +245,38 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             ]
           },
           {
-            title: 'Catalog',
+            title: 'Catalog & Blood Bank',
             items: [
-              { name: 'Test Catalog', path: '/lab/catalog', icon: MdBiotech }
+              { name: 'Test Catalog', path: '/lab/catalog', icon: MdBiotech },
+              { name: 'Blood Bank', path: '/lab/blood-bank', icon: MdLocalHospital }
             ]
           },
           {
             title: 'My Account',
             items: [
               { name: 'Staff Profile', path: '/lab/profile', icon: MdPerson }
+            ]
+          }
+        ];
+      case 'radiologist':
+        return [
+          {
+            title: 'Radiology Desk',
+            items: [
+              { name: 'Dashboard', path: '/radiology/dashboard', icon: MdDashboard }
+            ]
+          },
+          {
+            title: 'Imaging Workflow',
+            items: [
+              { name: 'Scan Work Queue', path: '/radiology/orders', icon: MdLocalHospital },
+              { name: 'Scan Price Catalog', path: '/radiology/catalog', icon: MdListAlt }
+            ]
+          },
+          {
+            title: 'My Account',
+            items: [
+              { name: 'Profile', path: '/radiology/profile', icon: MdPerson }
             ]
           }
         ];
@@ -254,6 +290,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
               { name: 'OPD & Token Parcha', path: '/staff/opd', icon: MdEventNote },
               { name: 'IPD Admit & Discharge', path: '/staff/ipd', icon: MdHotel },
               { name: 'Certificates & Docs', path: '/staff/certificates', icon: MdAssignment },
+              { name: 'Blood Bank Stock', path: '/staff/blood-bank', icon: MdLocalHospital },
               { name: 'Patient Billing', path: '/staff/billing', icon: MdListAlt }
             ]
           },
@@ -269,7 +306,9 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           {
             title: 'Driver Console',
             items: [
-              { name: 'Dashboard', path: '/driver/dashboard', icon: MdDashboard }
+              { name: 'Dashboard', path: '/driver/dashboard', icon: MdDashboard },
+              { name: 'My Trips & Dispatch', path: '/driver/trips', icon: MdListAlt },
+              { name: 'Assigned Ambulance', path: '/driver/vehicle', icon: MdDirectionsCar }
             ]
           },
           {
@@ -294,51 +333,27 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
       onMouseLeave={() => {
         if (collapsed) setIsHovered(false);
       }}
-      className={`fixed lg:sticky top-0 h-screen z-50 flex flex-col transition-all duration-300 ease-in-out select-none bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-r border-white/10 shadow-2xl text-slate-400 ${mobileOpen ? 'left-0' : '-left-[290px] lg:left-0'
+      className={`fixed lg:sticky top-0 h-screen z-50 shrink-0 flex flex-col transition-[width,left] duration-300 ease-in-out select-none bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border-r border-white/10 shadow-2xl text-slate-100 ${mobileOpen ? 'left-0' : '-left-[290px] lg:left-0'
         } ${isExpanded ? 'w-[266px]' : 'w-[76px]'} ${isHovered && collapsed ? 'shadow-[0_20px_50px_rgba(0,0,0,0.65)] ring-1 ring-white/15' : ''
         }`}
     >
-      {/* Brand & Logo Header */}
-      <div className="h-[70px] min-h-[70px] border-b border-white/10 flex items-center bg-slate-900/80 backdrop-blur-md px-3.5">
+      {/* Brand & Logo Header (Dark header with white badge behind HMS Logo) */}
+      <div className="h-[70px] min-h-[70px] border-b border-white/10 flex items-center bg-slate-900/80 backdrop-blur-md px-3">
         {!isExpanded ? (
           <div
-            className="flex flex-col items-center justify-center w-full py-2 gap-1 cursor-pointer group"
+            className="flex items-center justify-center w-full py-2 cursor-pointer group"
             onClick={toggleCollapsed}
             title="Click to expand sidebar"
           >
-            <HospitalBrandLogo size={32} className="group-hover:scale-105 transition-transform" />
-            <div className="flex items-center justify-center w-5.5 h-4 rounded bg-white/10 border border-white/15 text-slate-400 group-hover:bg-emerald-500/20 group-hover:border-emerald-500/40 group-hover:text-emerald-400 transition-all">
-              <IoChevronForward size={11} />
-            </div>
+            <HospitalBrandLogo size={34} className="group-hover:scale-105 transition-transform" />
           </div>
         ) : (
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2.5 overflow-hidden flex-1 min-w-0">
-              <HospitalBrandLogo size={32} />
-              <div className="overflow-hidden leading-tight min-w-0">
-                <div className="font-bold text-sm text-white tracking-tight truncate">
-                  {config.hospitalName}
-                </div>
-                <div className="text-[11px] font-semibold text-emerald-400 tracking-wider truncate">
-                  {role === 'superadmin' ? 'Super Admin Console' : 'Management Console'}
-                </div>
-              </div>
-            </div>
-
-            {/* Desktop Collapse / Pin Toggle Button */}
-            {toggleCollapsed && (
-              <button
-                onClick={() => {
-                  toggleCollapsed();
-                  if (collapsed) setIsHovered(false);
-                }}
-                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/15 hover:border-emerald-500/30 transition-all shrink-0 cursor-pointer ml-2"
-                title={collapsed ? "Click to lock expanded" : "Collapse sidebar"}
-                aria-label="Toggle sidebar collapse"
-              >
-                <IoChevronBack size={15} />
-              </button>
-            )}
+          <div className="flex items-center justify-center bg-white rounded-[5px] px-2.5 py-1.5 shadow-xs overflow-hidden w-full">
+            <img
+              src={hmsLogo}
+              alt={config.hospitalName || 'HMS Hospital Management System'}
+              className="h-9 w-full object-contain object-center"
+            />
           </div>
         )}
       </div>
@@ -354,7 +369,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
             {!isExpanded ? (
               secIdx > 0 && <div className="w-8 h-px bg-white/10 my-2 mx-auto" />
             ) : (
-              <div className="text-[10.5px] font-semibold uppercase text-slate-500 tracking-wider my-2 px-2">
+              <div className="text-[11px] font-bold uppercase text-slate-300 tracking-wider my-2 px-2">
                 {sec.title}
               </div>
             )}
@@ -367,19 +382,18 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
                     to={item.path}
                     onClick={() => {
                       closeMobile();
-                      if (collapsed) setIsHovered(false);
                     }}
                     title={!isExpanded ? item.name : undefined}
                     style={{ textDecoration: 'none' }}
                     className={({ isActive }) =>
                       !isExpanded
-                        ? `relative group w-11 h-11 mx-auto flex items-center justify-center rounded-xl transition-all cursor-pointer ${isActive
-                          ? 'bg-emerald-500/20 border border-emerald-500/60 text-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.3)]'
-                          : '!text-slate-400 hover:!text-white hover:bg-white/5'
+                        ? `relative group w-11 h-11 mx-auto flex items-center justify-center rounded-[5px] border transition-colors duration-150 cursor-pointer ${isActive
+                          ? 'bg-emerald-500/25 !border-emerald-400/60 !text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.3)]'
+                          : '!border-transparent !text-slate-100 hover:!text-white hover:bg-white/10'
                         }`
-                        : `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all cursor-pointer ${isActive
-                          ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 !text-white font-semibold shadow-xs'
-                          : '!text-slate-400 hover:!text-white hover:bg-white/5 font-medium'
+                        : `flex items-center gap-3 px-3.5 py-2.5 rounded-[5px] border text-sm transition-colors duration-150 cursor-pointer ${isActive
+                          ? 'bg-gradient-to-r from-emerald-500/25 to-teal-500/15 !border-emerald-400/50 !text-white font-semibold shadow-xs'
+                          : '!border-transparent !text-slate-100 hover:!text-white hover:bg-white/10 font-medium'
                         }`
                     }
                   >
@@ -387,12 +401,12 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
                       <>
                         <Icon
                           size={20}
-                          className={`shrink-0 transition-all ${isActive ? 'text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]' : ''
+                          className={`shrink-0 transition-colors duration-150 ${isActive ? 'text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'text-slate-200'
                             }`}
                         />
                         {isExpanded && <span className="truncate">{item.name}</span>}
                         {!isExpanded && (
-                          <div className="absolute left-[calc(100%+14px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-xs font-semibold whitespace-nowrap shadow-2xl opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
+                          <div className="absolute left-[calc(100%+14px)] top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-[5px] bg-slate-900 border !border-white/20 text-white text-xs font-semibold whitespace-nowrap shadow-2xl opacity-0 group-hover:opacity-100 pointer-events-none transition-all z-50">
                             {item.name}
                           </div>
                         )}
@@ -414,15 +428,20 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
               className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold text-sm shadow-lg ring-2 ring-white/15 cursor-pointer overflow-hidden"
               title={`${user?.name || 'User'} (${role})`}
             >
-              {user?.avatar ? (
-                <img src={user.avatar} alt={user?.name || 'User'} className="w-full h-full object-cover" />
+              {user?.avatar && !avatarError ? (
+                <img
+                  src={resolveAssetUrl(user.avatar)}
+                  alt={user?.name || 'User'}
+                  onError={() => setAvatarError(true)}
+                  className="w-full h-full object-cover"
+                />
               ) : (
                 user ? user.name.charAt(0).toUpperCase() : 'U'
               )}
             </div>
             <button
               onClick={confirmLogout || logout}
-              className="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-8 h-8 rounded-[5px] bg-rose-500/15 border !border-rose-500/40 text-rose-300 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-all cursor-pointer"
               title="Sign Out"
               aria-label="Sign Out"
             >
@@ -434,8 +453,13 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
           <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 overflow-hidden flex-1 min-w-0">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-bold text-sm shadow-md ring-2 ring-white/10 shrink-0 overflow-hidden">
-                  {user?.avatar ? (
-                    <img src={user.avatar} alt={user?.name || 'User'} className="w-full h-full object-cover" />
+                  {user?.avatar && !avatarError ? (
+                    <img
+                      src={resolveAssetUrl(user.avatar)}
+                      alt={user?.name || 'User'}
+                      onError={() => setAvatarError(true)}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     user ? user.name.charAt(0).toUpperCase() : 'U'
                   )}
@@ -444,7 +468,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
                   <div className="text-xs font-bold text-white truncate">
                     {user?.name}
                   </div>
-                  <div className="text-[11px] text-slate-400 capitalize truncate font-medium">
+                  <div className="text-[11px] text-slate-300 capitalize truncate font-medium">
                     {role}
                   </div>
                 </div>
@@ -452,7 +476,7 @@ const Sidebar = ({ mobileOpen, closeMobile, collapsed, toggleCollapsed }) => {
 
               <button
                 onClick={confirmLogout || logout}
-                className="w-8 h-8 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-600 hover:text-white hover:scale-105 flex items-center justify-center transition-all shrink-0 cursor-pointer"
+                className="w-8 h-8 rounded-[5px] bg-rose-500/15 border !border-rose-500/40 text-rose-300 hover:bg-rose-600 hover:text-white hover:scale-105 flex items-center justify-center transition-all shrink-0 cursor-pointer"
                 title="Sign Out"
                 aria-label="Sign Out"
               >

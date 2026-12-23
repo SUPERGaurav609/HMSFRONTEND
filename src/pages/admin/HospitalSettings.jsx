@@ -3,6 +3,7 @@ import { useToast } from '../../context/ToastContext';
 import { settingService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
+import { PageSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoSettingsOutline,
   IoSaveOutline,
@@ -147,12 +148,7 @@ const HospitalSettings = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-5 text-center">
-        <div className="spinner-border text-primary" role="status"></div>
-        <p className="mt-2 text-secondary" style={{ fontSize: '0.88rem' }}>Loading hospital configurations...</p>
-      </div>
-    );
+    return <PageSkeleton label="Loading hospital configurations" />;
   }
 
   return (

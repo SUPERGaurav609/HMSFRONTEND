@@ -56,6 +56,9 @@ import BookAppointment from './pages/patient/BookAppointment';
 import PatientAppointments from './pages/patient/PatientAppointments';
 import PatientMedicalRecords from './pages/patient/PatientMedicalRecords';
 import PatientLabReports from './pages/patient/PatientLabReports';
+import PatientRadiology from './pages/patient/PatientRadiology';
+import PatientBloodBank from './pages/patient/PatientBloodBank';
+import PatientInsurance from './pages/patient/PatientInsurance';
 import PatientProfilePage from './pages/patient/PatientProfilePage';
 import PatientBilling from './pages/patient/PatientBilling';
 
@@ -65,6 +68,8 @@ import DoctorAppointments from './pages/doctor/DoctorAppointments';
 import DoctorPatients from './pages/doctor/DoctorPatients';
 import DoctorPrescriptions from './pages/doctor/DoctorPrescriptions';
 import DoctorLabRequests from './pages/doctor/DoctorLabRequests';
+import DoctorRadiology from './pages/doctor/DoctorRadiology';
+import DoctorBloodBank from './pages/doctor/DoctorBloodBank';
 import DoctorSchedule from './pages/doctor/DoctorSchedule';
 import DoctorProfilePage from './pages/doctor/DoctorProfilePage';
 
@@ -73,7 +78,14 @@ import LabDashboard from './pages/lab/LabDashboard';
 import LabQueue from './pages/lab/LabQueue';
 import LabResultEntry from './pages/lab/LabResultEntry';
 import LabTestCatalog from './pages/lab/LabTestCatalog';
+import LabBloodBank from './pages/lab/LabBloodBank';
 import LabProfilePage from './pages/lab/LabProfilePage';
+
+// Radiology Pages
+import RadiologyDashboard from './pages/radiology/RadiologyDashboard';
+import RadiologyWorkQueue from './pages/radiology/RadiologyWorkQueue';
+import RadiologyCatalog from './pages/radiology/RadiologyCatalog';
+import RadiologyProfile from './pages/radiology/RadiologyProfile';
 import NurseDashboard from './pages/nurse/NurseDashboard';
 import NurseCareRecords from './pages/nurse/NurseCareRecords';
 import NurseDutyRoster from './pages/nurse/NurseDutyRoster';
@@ -81,10 +93,13 @@ import NurseProfile from './pages/nurse/NurseProfile';
 
 // Driver Pages
 import DriverDashboard from './pages/driver/DriverDashboard';
+import DriverTrips from './pages/driver/DriverTrips';
+import DriverVehicle from './pages/driver/DriverVehicle';
 import DriverProfile from './pages/driver/DriverProfile';
 
 // Staff Pages
 import StaffDashboard from './pages/staff/StaffDashboard';
+import StaffBloodBank from './pages/staff/StaffBloodBank';
 import StaffProfilePage from './pages/staff/StaffProfilePage';
 
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -190,7 +205,14 @@ function App() {
         <Route path="insurance" element={<InsuranceManagement />} />
         <Route path="nursing" element={<NursingManagement />} />
         <Route path="blood-bank" element={<BloodBankManagement />} />
-        <Route path="ambulance" element={<AmbulanceManagement />} />
+        <Route
+          path="ambulance"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} requiredPermission="canManageAmbulances">
+              <AmbulanceManagement />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="drivers"
           element={
@@ -271,7 +293,10 @@ function App() {
         <Route path="appointments" element={<PatientAppointments />} />
         <Route path="medical-records" element={<PatientMedicalRecords />} />
         <Route path="lab-reports" element={<PatientLabReports />} />
+        <Route path="radiology" element={<PatientRadiology />} />
+        <Route path="blood-bank" element={<PatientBloodBank />} />
         <Route path="billing" element={<PatientBilling />} />
+        <Route path="insurance" element={<PatientInsurance />} />
         <Route path="profile" element={<PatientProfilePage />} />
       </Route>
 
@@ -289,6 +314,8 @@ function App() {
         <Route path="patients" element={<DoctorPatients />} />
         <Route path="prescriptions" element={<DoctorPrescriptions />} />
         <Route path="lab-requests" element={<DoctorLabRequests />} />
+        <Route path="radiology" element={<DoctorRadiology />} />
+        <Route path="blood-bank" element={<DoctorBloodBank />} />
         <Route path="schedule" element={<DoctorSchedule />} />
         <Route path="profile" element={<DoctorProfilePage />} />
       </Route>
@@ -321,7 +348,23 @@ function App() {
         <Route path="queue" element={<LabQueue />} />
         <Route path="results" element={<LabResultEntry />} />
         <Route path="catalog" element={<LabTestCatalog />} />
+        <Route path="blood-bank" element={<LabBloodBank />} />
         <Route path="profile" element={<LabProfilePage />} />
+      </Route>
+
+      {/* Radiologist Module */}
+      <Route
+        path="/radiology"
+        element={
+          <ProtectedRoute allowedRoles={['radiologist']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="dashboard" element={<RadiologyDashboard />} />
+        <Route path="orders" element={<RadiologyWorkQueue />} />
+        <Route path="catalog" element={<RadiologyCatalog />} />
+        <Route path="profile" element={<RadiologyProfile />} />
       </Route>
 
       {/* Driver Module */}
@@ -334,6 +377,8 @@ function App() {
         }
       >
         <Route path="dashboard" element={<DriverDashboard />} />
+        <Route path="trips" element={<DriverTrips />} />
+        <Route path="vehicle" element={<DriverVehicle />} />
         <Route path="profile" element={<DriverProfile />} />
       </Route>
 
@@ -351,6 +396,7 @@ function App() {
         <Route path="opd" element={<AppointmentManagement />} />
         <Route path="ipd" element={<BedManagement />} />
         <Route path="certificates" element={<CertificateManagement />} />
+        <Route path="blood-bank" element={<StaffBloodBank />} />
         <Route path="billing" element={<BillingManagement />} />
         <Route path="profile" element={<StaffProfilePage />} />
       </Route>

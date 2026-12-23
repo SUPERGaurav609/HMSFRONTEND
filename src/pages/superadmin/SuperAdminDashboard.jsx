@@ -14,7 +14,6 @@ import {
   MdCancel,
   MdArrowForward,
   MdAdd,
-  MdPerson,
   MdLocalHospital,
   MdHotel,
   MdEventNote,
@@ -101,12 +100,6 @@ const SuperAdminDashboard = () => {
               style={{ fontWeight: 600, padding: '0.45rem 0.9rem', borderRadius: '8px' }}
             >
               <MdBarChart size={18} /> Platform Analytics
-            </button>
-            <button
-              onClick={() => navigate('/superadmin/profile')}
-              className="btn-secondary-custom d-flex align-items-center gap-1.5"
-            >
-              <MdPerson size={18} /> My Profile
             </button>
           </div>
         }

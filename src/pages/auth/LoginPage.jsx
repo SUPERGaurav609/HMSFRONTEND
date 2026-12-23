@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import config from '../../config/appConfig';
+import hmsLogo from '../../assets/hms-logo.png';
 import {
   IoMailOutline,
   IoLockClosedOutline,
@@ -14,36 +15,6 @@ import {
   IoArrowForward,
   IoAlertCircleOutline
 } from 'react-icons/io5';
-
-// Exact Medical Cross with Heart Center SVG Brand Logo
-const HospitalBrandLogo = ({ size = 38 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 100 100"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    style={{ display: 'inline-block', flexShrink: 0 }}
-  >
-    <defs>
-      <linearGradient id="crossGradient" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#0D9488" />
-        <stop offset="100%" stopColor="#10B981" />
-      </linearGradient>
-      <filter id="softGlow" x="-10%" y="-10%" width="120%" height="120%">
-        <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#0D9488" floodOpacity="0.25" />
-      </filter>
-    </defs>
-    {/* Rounded Cross Arms */}
-    <rect x="34" y="6" width="32" height="88" rx="14" fill="url(#crossGradient)" filter="url(#softGlow)" />
-    <rect x="6" y="34" width="88" height="32" rx="14" fill="url(#crossGradient)" filter="url(#softGlow)" />
-    {/* Center Heart Cutout */}
-    <path
-      d="M50 63C50 63 36 53 36 44C36 39.5 39.5 36 44 36C46.8 36 48.8 37.6 50 39.2C51.2 37.6 53.2 36 56 36C60.5 36 64 39.5 64 44C64 53 50 63 50 63Z"
-      fill="#FFFFFF"
-    />
-  </svg>
-);
 
 // Hand-drawn hollow doodle heart matching Reference Image
 const HandDrawnHeartDoodle = ({ size = 24, color = '#0D9488' }) => (
@@ -460,32 +431,18 @@ const LoginPage = () => {
         }}
       >
         {/* Brand Left */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <HospitalBrandLogo size={42} />
-          <div>
-            <div
-              style={{
-                fontSize: '1.28rem',
-                fontWeight: 800,
-                color: '#1E293B',
-                lineHeight: 1.15,
-                letterSpacing: '-0.025em'
-              }}
-            >
-              {config.hospitalName}
-            </div>
-            <div
-              style={{
-                fontSize: '0.72rem',
-                fontWeight: 600,
-                color: '#64748B',
-                letterSpacing: '0.04em',
-                marginTop: '1px'
-              }}
-            >
-              {config.hospitalTagline}
-            </div>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <img
+            src={hmsLogo}
+            alt={config.hospitalName || 'HMS Hospital Management System'}
+            style={{
+              height: '54px',
+              width: 'auto',
+              maxWidth: '280px',
+              objectFit: 'contain',
+              mixBlendMode: 'multiply'
+            }}
+          />
         </div>
 
         {/* Right Help & Hotline Pill */}
@@ -761,32 +718,17 @@ const LoginPage = () => {
               }}
             >
               {/* Top Logo inside Login Card */}
-              <div className="d-flex align-items-center justify-content-center gap-2 mb-3">
-                <HospitalBrandLogo size={40} />
-                <div>
-                  <div
-                    style={{
-                      fontSize: '1.28rem',
-                      fontWeight: 800,
-                      color: '#1E293B',
-                      lineHeight: 1.15,
-                      letterSpacing: '-0.025em'
-                    }}
-                  >
-                    {config.hospitalName}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.72rem',
-                      fontWeight: 600,
-                      color: '#64748B',
-                      letterSpacing: '0.04em',
-                      marginTop: '1px'
-                    }}
-                  >
-                    {config.hospitalTagline}
-                  </div>
-                </div>
+              <div className="d-flex align-items-center justify-content-center mb-3">
+                <img
+                  src={hmsLogo}
+                  alt={config.hospitalName || 'HMS Hospital Management System'}
+                  style={{
+                    height: '52px',
+                    width: 'auto',
+                    maxWidth: '100%',
+                    objectFit: 'contain'
+                  }}
+                />
               </div>
 
               {/* Title & Subtitle */}

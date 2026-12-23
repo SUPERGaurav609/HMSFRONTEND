@@ -203,9 +203,18 @@ export const emergencyService = {
 };
 
 export const radiologyService = {
+  getTests: (params) => API.get('/radiology/tests', { params }),
+  createTest: (data) => API.post('/radiology/tests', data),
+  updateTest: (id, data) => API.put(`/radiology/tests/${id}`, data),
+  toggleTestStatus: (id) => API.patch(`/radiology/tests/${id}/toggle`),
+  deleteTest: (id) => API.delete(`/radiology/tests/${id}`),
   getOrders: (params) => API.get('/radiology', { params }),
   createOrder: (data) => API.post('/radiology', data),
   updateOrder: (id, data) => API.patch(`/radiology/${id}`, data),
+  uploadReport: (id, formData) =>
+    API.post(`/radiology/${id}/upload-report`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
   deleteOrder: (id) => API.delete(`/radiology/${id}`)
 };
 
@@ -229,6 +238,7 @@ export const billingService = {
 export const accountsService = {
   getEntries: (params) => API.get('/accounts', { params }),
   createEntry: (data) => API.post('/accounts', data),
+  updateEntry: (id, data) => API.patch(`/accounts/${id}`, data),
   deleteEntry: (id) => API.delete(`/accounts/${id}`)
 };
 
@@ -253,12 +263,18 @@ export const nursingService = {
 
 export const bloodBankService = {
   getUnits: (params) => API.get('/blood-bank', { params }),
+  getDonors: (params) => API.get('/blood-bank/donors', { params }),
   createUnit: (data) => API.post('/blood-bank', data),
   updateUnit: (id, data) => API.patch(`/blood-bank/${id}`, data),
   deleteUnit: (id) => API.delete(`/blood-bank/${id}`)
 };
 
 export const ambulanceService = {
+  getVehicles: (params) => API.get('/ambulance/vehicles', { params }),
+  createVehicle: (data) => API.post('/ambulance/vehicles', data),
+  updateVehicle: (id, data) => API.put(`/ambulance/vehicles/${id}`, data),
+  updateDriverVehicleStatus: (id, data) => API.patch(`/ambulance/vehicles/${id}/driver-status`, data),
+  deleteVehicle: (id) => API.delete(`/ambulance/vehicles/${id}`),
   getTrips: (params) => API.get('/ambulance', { params }),
   createTrip: (data) => API.post('/ambulance', data),
   updateTrip: (id, data) => API.patch(`/ambulance/${id}`, data),
@@ -267,8 +283,10 @@ export const ambulanceService = {
 
 export const inventoryService = {
   getItems: (params) => API.get('/inventory', { params }),
+  getTransactions: (params) => API.get('/inventory/transactions', { params }),
   createItem: (data) => API.post('/inventory', data),
   updateItem: (id, data) => API.patch(`/inventory/${id}`, data),
+  recordTransaction: (id, data) => API.post(`/inventory/${id}/transaction`, data),
   deleteItem: (id) => API.delete(`/inventory/${id}`)
 };
 

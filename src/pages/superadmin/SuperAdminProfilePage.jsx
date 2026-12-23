@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { authService, userService } from '../../services/api';
+import { resolveAssetUrl } from '../../utils/fileUrl';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
+import { ProfileSkeleton } from '../../components/common/SkeletonLoader';
 import {
   MdShield,
   MdPerson,
@@ -35,6 +37,7 @@ const SuperAdminProfilePage = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   // Profile data
   const [formData, setFormData] = useState({
@@ -162,6 +165,7 @@ const SuperAdminProfilePage = () => {
     try {
       setUploadingAvatar(true);
       const res = await userService.uploadAvatar(uploadData);
+      setAvatarError(false);
       setFormData((prev) => ({ ...prev, avatar: res.data?.avatar }));
       toast.success('Avatar updated successfully');
       if (refreshUser) refreshUser();
@@ -173,12 +177,7 @@ const SuperAdminProfilePage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-5 text-center">
-        <div className="spinner-border text-success mb-3" role="status"></div>
-        <div style={{ color: '#64748B' }}>Loading Super Administrator profile...</div>
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   return (
@@ -213,10 +212,11 @@ const SuperAdminProfilePage = () => {
                     position: 'relative'
                   }}
                 >
-                  {formData.avatar ? (
+                  {formData.avatar && !avatarError ? (
                     <img
-                      src={formData.avatar}
+                      src={resolveAssetUrl(formData.avatar)}
                       alt={formData.name || 'Super Admin'}
+                      onError={() => setAvatarError(true)}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   ) : (

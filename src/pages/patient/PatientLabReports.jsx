@@ -7,6 +7,7 @@ import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoFlaskOutline,
   IoEyeOutline,
@@ -510,7 +511,7 @@ const PatientLabReports = () => {
             />
           </GlassCard>
         </div>
-      ) : (
+      ) : viewMode === 'catalog' ? (
         <div>
           {/* Catalog View */}
           <GlassCard className="p-3 mb-3">
@@ -555,7 +556,7 @@ const PatientLabReports = () => {
             />
           </GlassCard>
         </div>
-      )}
+      ) : null}
 
       {/* Order New Test Modal */}
       <Modal
@@ -686,10 +687,7 @@ const PatientLabReports = () => {
         }
       >
         {resultLoading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border spinner-border-sm text-primary me-2" role="status" />
-            Loading certified diagnostic record...
-          </div>
+          <InlineListSkeleton rows={4} />
         ) : viewResult ? (
           <div id="lab-cert-print" className="rx-paper-container" style={{ padding: '1.5rem', background: '#fff' }}>
             <style>{`

@@ -86,6 +86,13 @@ const StaffDashboard = () => {
       path: '/staff/billing',
       color: '#B45309',
       bg: '#FEF3C7'
+    },
+    {
+      title: 'Blood Bank Stock',
+      desc: 'View live hospital blood group inventory & bag availability',
+      path: '/staff/blood-bank',
+      color: '#DC2626',
+      bg: '#FEE2E2'
     }
   ];
 

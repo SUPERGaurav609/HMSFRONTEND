@@ -30,6 +30,8 @@ const NursingManagement = () => {
   const [refreshKey, setRefreshKey] = useState(0);
   const [shiftFilter, setShiftFilter] = useState('All');
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [viewingNote, setViewingNote] = useState(null);
+  const [viewingRoster, setViewingRoster] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -229,7 +231,12 @@ const NursingManagement = () => {
     {
       header: 'Actions',
       align: 'right',
-      render: (n) => <ActionBtn variant="delete" label="Delete" size="sm" onClick={() => handleDelete(n._id)} />
+      render: (n) => (
+        <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
+          <ActionBtn variant="view" label="View" size="sm" onClick={() => setViewingNote(n)} />
+          <ActionBtn variant="delete" label="Delete" size="sm" onClick={() => handleDelete(n._id)} />
+        </div>
+      )
     }
   ];
 
@@ -286,7 +293,16 @@ const NursingManagement = () => {
                   </select>
                 )
               },
-              { header: 'Actions', align: 'right', render: (r) => <ActionBtn variant="delete" label="Delete" size="sm" onClick={() => handleDeleteRoster(r._id)} /> }
+              {
+                header: 'Actions',
+                align: 'right',
+                render: (r) => (
+                  <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
+                    <ActionBtn variant="view" label="View" size="sm" onClick={() => setViewingRoster(r)} />
+                    <ActionBtn variant="delete" label="Delete" size="sm" onClick={() => handleDeleteRoster(r._id)} />
+                  </div>
+                )
+              }
             ]}
             data={roster}
             loading={loading}
@@ -471,6 +487,163 @@ const NursingManagement = () => {
             <button type="submit" disabled={submitting} className="btn-primary-custom">{submitting ? 'Adding...' : 'Add Roster'}</button>
           </div>
         </form>
+      </Modal>
+
+      {/* View Nursing Care Record Modal */}
+      <Modal
+        isOpen={Boolean(viewingNote)}
+        onClose={() => setViewingNote(null)}
+        title="Nursing Care Record Details"
+        maxWidth="560px"
+      >
+        {viewingNote && (
+          <div className="d-flex flex-column gap-3">
+            <div className="row g-2 p-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Patient</div>
+                <div style={{ fontWeight: 700, color: '#0F172A' }}>{viewingNote.patient?.name || 'Patient'}</div>
+                {viewingNote.patient?.phone && (
+                  <div style={{ fontSize: '0.76rem', color: '#64748B' }}>{viewingNote.patient.phone}</div>
+                )}
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Attending Nurse</div>
+                <div style={{ fontWeight: 700, color: '#0F172A' }}>{viewingNote.nurseName || viewingNote.nurse?.name || '—'}</div>
+                <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                  Shift: <strong>{viewingNote.shift || '—'}</strong>
+                </div>
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Ward / Bed</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>{viewingNote.wardBed || '—'}</div>
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Recorded On</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>
+                  {viewingNote.createdAt ? new Date(viewingNote.createdAt).toLocaleString('en-IN') : '—'}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+                Recorded Vitals
+              </div>
+              <div className="row g-2">
+                {[
+                  ['Blood Pressure', viewingNote.vitals?.bp],
+                  ['Temperature', viewingNote.vitals?.temp],
+                  ['Pulse', viewingNote.vitals?.pulse],
+                  ['SpO₂', viewingNote.vitals?.spo2],
+                  ['Resp. Rate', viewingNote.vitals?.respiratoryRate],
+                  ['Weight', viewingNote.vitals?.weight]
+                ].map(([label, val]) => (
+                  <div className="col-4" key={label}>
+                    <div className="p-2 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B' }}>{label}</div>
+                      <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.86rem' }}>{val || '—'}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="row g-2">
+              <div className="col-8">
+                <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Care Task</div>
+                <div style={{ fontWeight: 600, color: '#1E293B' }}>{viewingNote.careTask || '—'}</div>
+              </div>
+              <div className="col-4">
+                <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Task Status</div>
+                <span className="badge bg-info text-dark">{viewingNote.taskStatus || 'Pending'}</span>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Medication Given</div>
+              <div style={{ color: '#1E293B' }}>{viewingNote.medicationGiven || '—'}</div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Care Notes</div>
+              <div className="p-2 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', color: '#1E293B', whiteSpace: 'pre-wrap' }}>
+                {viewingNote.careNotes || '—'}
+              </div>
+            </div>
+
+            {viewingNote.handoverNotes && (
+              <div>
+                <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Shift Handover Notes</div>
+                <div className="p-2 rounded-2" style={{ backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', color: '#78350F', whiteSpace: 'pre-wrap' }}>
+                  {viewingNote.handoverNotes}
+                </div>
+              </div>
+            )}
+
+            <div className="d-flex justify-content-end pt-2">
+              <button type="button" className="btn-secondary-custom" onClick={() => setViewingNote(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* View Duty Roster Modal */}
+      <Modal
+        isOpen={Boolean(viewingRoster)}
+        onClose={() => setViewingRoster(null)}
+        title="Nursing Duty Roster Details"
+        maxWidth="500px"
+      >
+        {viewingRoster && (
+          <div className="d-flex flex-column gap-3">
+            <div className="row g-3 p-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Nurse</div>
+                <div style={{ fontWeight: 700, color: '#0F172A' }}>{viewingRoster.nurseName || viewingRoster.nurse?.name || '—'}</div>
+                {viewingRoster.nurse?.email && (
+                  <div style={{ fontSize: '0.76rem', color: '#64748B' }}>{viewingRoster.nurse.email}</div>
+                )}
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Status</div>
+                <div style={{ fontWeight: 700, color: '#0F172A' }}>{viewingRoster.status || 'Scheduled'}</div>
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Duty Date</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>
+                  {viewingRoster.dutyDate ? new Date(viewingRoster.dutyDate).toLocaleDateString('en-IN') : '—'}
+                </div>
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Shift</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>{viewingRoster.shift || '—'}</div>
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Department</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>{viewingRoster.department?.name || 'All Departments'}</div>
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Assigned Ward</div>
+                <div style={{ fontWeight: 600, color: '#334155' }}>{viewingRoster.ward || '—'}</div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Handover Notes</div>
+              <div className="p-2 rounded-2 mt-1" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', color: '#1E293B', whiteSpace: 'pre-wrap' }}>
+                {viewingRoster.handoverNotes || 'No handover notes recorded.'}
+              </div>
+            </div>
+
+            <div className="d-flex justify-content-end pt-2">
+              <button type="button" className="btn-secondary-custom" onClick={() => setViewingRoster(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

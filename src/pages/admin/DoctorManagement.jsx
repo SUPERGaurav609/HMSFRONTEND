@@ -4,6 +4,7 @@ import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
+import { CardsGridSkeleton, InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
@@ -554,10 +555,7 @@ const DoctorManagement = () => {
             emptyMessage="No doctors matching search criteria."
           />
         ) : loading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status"></div>
-            <div className="text-secondary mt-2" style={{ fontSize: '0.86rem' }}>Loading doctors...</div>
-          </div>
+          <CardsGridSkeleton count={6} />
         ) : filteredDoctors.length === 0 ? (
           <div className="text-center py-5 text-secondary" style={{ fontSize: '0.9rem' }}>
             No doctors matching search criteria.
@@ -1116,10 +1114,7 @@ const DoctorManagement = () => {
           maxWidth="700px"
         >
           {scheduleLoading ? (
-            <div className="text-center py-4">
-              <div className="spinner-border spinner-border-sm text-primary me-2"></div>
-              Loading appointment docket...
-            </div>
+            <InlineListSkeleton rows={4} />
           ) : (
             <div>
               <div className="p-3 mb-3 rounded d-flex align-items-center gap-3" style={{ backgroundColor: 'var(--light-blue)' }}>

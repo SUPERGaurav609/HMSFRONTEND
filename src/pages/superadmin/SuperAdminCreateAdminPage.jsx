@@ -50,7 +50,8 @@ const SuperAdminCreateAdminPage = () => {
     maxBeds: '',
     maxDepartments: '',
     maxLabs: '',
-    maxDrivers: ''
+    maxDrivers: '',
+    maxAmbulances: ''
   };
 
   const defaultPermissions = {
@@ -62,7 +63,8 @@ const SuperAdminCreateAdminPage = () => {
     canManagePatients: false,
     canManageAppointments: false,
     canManageSettings: false,
-    canManageDrivers: false
+    canManageDrivers: false,
+    canManageAmbulances: false
   };
 
   const [formData, setFormData] = useState({
@@ -100,7 +102,8 @@ const SuperAdminCreateAdminPage = () => {
           maxBeds: user.quotas?.maxBeds ?? '',
           maxDepartments: user.quotas?.maxDepartments ?? '',
           maxLabs: user.quotas?.maxLabs ?? '',
-          maxDrivers: user.quotas?.maxDrivers ?? ''
+          maxDrivers: user.quotas?.maxDrivers ?? '',
+          maxAmbulances: user.quotas?.maxAmbulances ?? ''
         },
         permissions: {
           canManageDoctors: Boolean(user.permissions?.canManageDoctors),
@@ -111,7 +114,8 @@ const SuperAdminCreateAdminPage = () => {
           canManagePatients: Boolean(user.permissions?.canManagePatients),
           canManageAppointments: Boolean(user.permissions?.canManageAppointments),
           canManageSettings: Boolean(user.permissions?.canManageSettings),
-          canManageDrivers: Boolean(user.permissions?.canManageDrivers)
+          canManageDrivers: Boolean(user.permissions?.canManageDrivers),
+          canManageAmbulances: user.permissions?.canManageAmbulances !== false
         }
       });
     } catch (err) {
@@ -158,7 +162,8 @@ const SuperAdminCreateAdminPage = () => {
             maxBeds: Number(formData.quotas.maxBeds) || 0,
             maxDepartments: Number(formData.quotas.maxDepartments) || 0,
             maxLabs: Number(formData.quotas.maxLabs) || 0,
-            maxDrivers: Number(formData.quotas.maxDrivers) || 0
+            maxDrivers: Number(formData.quotas.maxDrivers) || 0,
+            maxAmbulances: Number(formData.quotas.maxAmbulances) || 0
           },
           permissions: formData.permissions
         };
@@ -184,7 +189,8 @@ const SuperAdminCreateAdminPage = () => {
             maxBeds: Number(formData.quotas.maxBeds) || 0,
             maxDepartments: Number(formData.quotas.maxDepartments) || 0,
             maxLabs: Number(formData.quotas.maxLabs) || 0,
-            maxDrivers: Number(formData.quotas.maxDrivers) || 0
+            maxDrivers: Number(formData.quotas.maxDrivers) || 0,
+            maxAmbulances: Number(formData.quotas.maxAmbulances) || 0
           },
           permissions: formData.permissions
         };
@@ -233,8 +239,8 @@ const SuperAdminCreateAdminPage = () => {
         }
       />
 
-      <div className="row justify-content-center">
-        <div className="col-12 col-xl-10">
+      <div className="row">
+        <div className="col-12">
           <form onSubmit={handleSubmit}>
             {/* 1. Basic Account Credentials Card */}
             <GlassCard className="p-4 mb-4">
@@ -526,6 +532,33 @@ const SuperAdminCreateAdminPage = () => {
                     </small>
                   </div>
                 </div>
+
+                {/* Max Ambulances */}
+                <div className="col-12 col-sm-6 col-md-4">
+                  <div className="p-3 rounded-3" style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}>
+                    <div className="d-flex align-items-center gap-1.5 mb-1.5">
+                      <IoCarOutline size={16} color="#DC2626" />
+                      <label className="fw-bold mb-0 text-slate-700" style={{ fontSize: '0.82rem' }}>
+                        Max Ambulances
+                      </label>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.quotas.maxAmbulances}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          quotas: { ...formData.quotas, maxAmbulances: e.target.value }
+                        })
+                      }
+                      className="form-control form-control-custom py-1.5"
+                    />
+                    <small className="text-muted d-block mt-1" style={{ fontSize: '0.72rem' }}>
+                      Permitted ambulance fleet vehicles
+                    </small>
+                  </div>
+                </div>
               </div>
             </GlassCard>
 
@@ -743,6 +776,29 @@ const SuperAdminCreateAdminPage = () => {
                         setFormData({
                           ...formData,
                           permissions: { ...formData.permissions, canManageDrivers: e.target.checked }
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="col-12 col-sm-6 col-md-4">
+                  <div
+                    className="p-3 rounded-3 h-100 d-flex align-items-center justify-content-between"
+                    style={{ backgroundColor: '#F8FAFC', border: '1.5px solid #E2E8F0' }}
+                  >
+                    <div>
+                      <div className="fw-bold text-slate-800" style={{ fontSize: '0.86rem' }}>Ambulance Fleet</div>
+                      <small className="text-muted" style={{ fontSize: '0.74rem' }}>Can access Ambulance Fleet & dispatch</small>
+                    </div>
+                    <input
+                      type="checkbox"
+                      style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                      checked={formData.permissions.canManageAmbulances}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          permissions: { ...formData.permissions, canManageAmbulances: e.target.checked }
                         })
                       }
                     />

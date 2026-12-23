@@ -1129,3 +1129,35 @@ button.action-btn-custom {
         padding: 0.65rem 1rem !important;
     }
 }
+
+/* 5px border-radius theme for SuperAdmin Admins page (/superadmin/admins) */
+.superadmin-admins-page .glass-card,
+.superadmin-admins-page .premium-form-card,
+.superadmin-admins-page .btn-primary-custom,
+.superadmin-admins-page .btn-secondary-custom,
+.superadmin-admins-page .btn-light-custom,
+.superadmin-admins-page .form-control-custom,
+.superadmin-admins-page .form-select-custom,
+.superadmin-admins-page .custom-table-container,
+.superadmin-admins-page .custom-table-container button,
+.superadmin-admins-page .action-btn-custom,
+.superadmin-admins-page .badge-status {
+    border-radius: 5px !important;
+}
+
+/* Global Skeleton Shimmer Loader Animation */
+@keyframes hmsSkeletonShimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+.skeleton-shimmer {
+    background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+    background-size: 200% 100%;
+    animation: hmsSkeletonShimmer 1.4s ease-in-out infinite;
+    display: block;
+}

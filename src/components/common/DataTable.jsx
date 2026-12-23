@@ -5,6 +5,7 @@ import {
   IoPlaySkipBackOutline,
   IoPlaySkipForwardOutline
 } from 'react-icons/io5';
+import { TableRowsSkeleton } from './SkeletonLoader';
 
 /**
  * Chakra UI themed high-performance DataTable with responsive horizontal scroll,
@@ -107,20 +108,7 @@ const DataTable = ({
           {/* Chakra UI Tbody */}
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={columns.length} style={{ padding: '3.5rem 1rem', textAlign: 'center' }}>
-                  <div className="d-flex flex-column align-items-center justify-content-center gap-2">
-                    <div
-                      className="spinner-border text-primary"
-                      role="status"
-                      style={{ width: '1.75rem', height: '1.75rem', borderWidth: '2.5px', color: '#0D9488' }}
-                    />
-                    <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 500 }}>
-                      Loading data records...
-                    </span>
-                  </div>
-                </td>
-              </tr>
+              <TableRowsSkeleton columnsCount={columns.length || 5} rows={6} />
             ) : !data || data.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} style={{ padding: '3.5rem 1rem', textAlign: 'center' }}>

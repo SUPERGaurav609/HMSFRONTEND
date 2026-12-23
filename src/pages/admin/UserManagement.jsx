@@ -5,6 +5,7 @@ import { userService, departmentService, bedService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
+import { CardsGridSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
@@ -213,6 +214,8 @@ const UserManagement = () => {
         ? 'Doc'
         : newUser.role === 'lab'
         ? 'Lab'
+        : newUser.role === 'radiologist'
+        ? 'Rad'
         : newUser.role === 'nurse'
         ? 'Nur'
         : newUser.role === 'staff'
@@ -467,7 +470,7 @@ const UserManagement = () => {
             border: '1px solid rgba(0,0,0,0.05)'
           }}
         >
-          {u.role}
+          {u.role === 'radiologist' ? 'Radiology Specialist' : u.role}
         </span>
       )
     },
@@ -561,6 +564,7 @@ const UserManagement = () => {
           { key: 'doctor', label: 'Doctors', icon: IoMedkitOutline, visible: canCreateDoctors },
           { key: 'patient', label: 'Patients', icon: IoPeopleOutline, visible: canCreatePatients },
           { key: 'lab', label: 'Lab Specialists', icon: IoFlaskOutline, visible: canCreateStaffs },
+          { key: 'radiologist', label: 'Radiologists', icon: IoMedkitOutline, visible: canCreateStaffs },
           { key: 'nurse', label: 'Nurses', icon: IoPeopleOutline, visible: canCreateStaffs },
           { key: 'staff', label: 'Counter Staff', icon: IoPeopleOutline, visible: canCreateStaffs },
           { key: 'driver', label: 'Drivers', icon: IoCarOutline, visible: canCreateDrivers }
@@ -627,6 +631,7 @@ const UserManagement = () => {
               {canCreateDoctors && <option value="doctor">Doctors Only</option>}
               {canCreatePatients && <option value="patient">Patients Only</option>}
               {canCreateStaffs && <option value="lab">Lab Staff Only</option>}
+              {canCreateStaffs && <option value="radiologist">Radiology Staff Only</option>}
               {canCreateStaffs && <option value="nurse">Nursing Staff Only</option>}
               {canCreateStaffs && <option value="staff">Counter Staff Only</option>}
               {canCreateDrivers && <option value="driver">Drivers Only</option>}
@@ -685,10 +690,7 @@ const UserManagement = () => {
             emptyMessage="No hospital users match your criteria."
           />
         ) : loading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status"></div>
-            <div className="text-secondary mt-2" style={{ fontSize: '0.86rem' }}>Loading users directory...</div>
-          </div>
+          <CardsGridSkeleton count={6} />
         ) : users.length === 0 ? (
           <div className="text-center py-5 text-secondary" style={{ fontSize: '0.9rem' }}>
             No hospital users match your criteria.
@@ -794,6 +796,8 @@ const UserManagement = () => {
                         >
                           {u.role === 'lab'
                             ? 'Lab Specialist'
+                            : u.role === 'radiologist'
+                            ? 'Radiology Specialist'
                             : u.role === 'nurse'
                             ? 'Nursing Staff'
                             : u.role === 'staff'
@@ -935,6 +939,8 @@ const UserManagement = () => {
                       ? 'Doc'
                       : role === 'lab'
                       ? 'Lab'
+                      : role === 'radiologist'
+                      ? 'Rad'
                       : role === 'nurse'
                       ? 'Nur'
                       : role === 'staff'
@@ -953,6 +959,7 @@ const UserManagement = () => {
                 {canCreateDoctors && <option value="doctor">Doctor / Attending Physician</option>}
                 {canCreatePatients && <option value="patient">Patient</option>}
                 {canCreateStaffs && <option value="lab">Laboratory Specialist</option>}
+                {canCreateStaffs && <option value="radiologist">Radiology Specialist (X-Ray / MRI / CT / USG)</option>}
                 {canCreateStaffs && <option value="nurse">Nursing Staff</option>}
                 {canCreateStaffs && <option value="staff">Front-Desk / Counter Staff</option>}
                 {canCreateDrivers && <option value="driver">Driver / Ambulance Driver</option>}
@@ -1280,6 +1287,7 @@ const UserManagement = () => {
                   <option value="doctor">Doctor</option>
                   <option value="patient">Patient</option>
                   <option value="lab">Lab Staff</option>
+                  <option value="radiologist">Radiology Specialist</option>
                   <option value="nurse">Nurse</option>
                   <option value="staff">Counter Staff</option>
                   <option value="driver">Driver</option>

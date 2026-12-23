@@ -5,6 +5,7 @@ import { doctorService, authService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { PageSkeleton } from '../../components/common/SkeletonLoader';
 import {
   MdSchedule,
   MdCheck,
@@ -140,12 +141,7 @@ const DoctorSchedule = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-5 text-center">
-        <div className="spinner-border text-primary mb-3" role="status"></div>
-        <div style={{ color: 'var(--text-secondary)' }}>Loading schedule configuration...</div>
-      </div>
-    );
+    return <PageSkeleton label="Loading schedule configuration" />;
   }
 
   return (

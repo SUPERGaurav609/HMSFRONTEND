@@ -596,6 +596,12 @@ const BedManagement = () => {
     return `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })} ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`;
   };
 
+  const formatDoctorLabel = (docName) => {
+    const clean = String(docName || '').trim();
+    if (!clean) return '';
+    return /^dr\.?\s/i.test(clean) ? clean : `Dr. ${clean}`;
+  };
+
   // TABLE COLUMNS - Strictly single line with whiteSpace: 'nowrap'
   const columns = [
     {
@@ -681,43 +687,49 @@ const BedManagement = () => {
     },
     {
       header: 'Current Patient & Stay Info',
-      render: (row) => (
-        <div style={{ whiteSpace: 'nowrap' }}>
-          {row.status === 'occupied' ? (
-            <div className="d-flex align-items-center gap-2">
-              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#BE123C' }}>
-                👤 {row.patientName || row.currentPatient?.name || 'Admitted Patient'}
+      render: (row) => {
+        const docLabel = formatDoctorLabel(row.doctorName || row.attendingDoctor?.name);
+        return (
+          <div style={{ whiteSpace: 'nowrap' }}>
+            {row.status === 'occupied' ? (
+              <div className="d-flex flex-column" style={{ gap: '3px', whiteSpace: 'nowrap' }}>
+                <div className="d-flex align-items-center gap-2">
+                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#BE123C' }}>
+                    👤 {row.patientName || row.currentPatient?.name || 'Admitted Patient'}
+                  </span>
+                  {docLabel && (
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        color: '#0F766E',
+                        backgroundColor: '#F0FDFA',
+                        padding: '0.12rem 0.45rem',
+                        borderRadius: '4px',
+                        border: '1px solid #CCFBF1'
+                      }}
+                    >
+                      🩺 {docLabel}
+                    </span>
+                  )}
+                </div>
+                <div className="d-flex align-items-center gap-2" style={{ fontSize: '0.72rem', color: '#475569' }}>
+                  <span>In: {formatDateTime(row.admissionDate || row.checkInTime)}</span>
+                  {row.expectedCheckOutTime && (
+                    <span style={{ color: '#64748B' }}>
+                      • Exp Out: {new Date(row.expectedCheckOutTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <span style={{ fontSize: '0.78rem', color: '#94A3B8', fontStyle: 'italic' }}>
+                None (Vacant & Ready)
               </span>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  color: '#475569',
-                  backgroundColor: '#F1F5F9',
-                  padding: '0.15rem 0.5rem',
-                  borderRadius: '4px',
-                  border: '1px solid #E2E8F0'
-                }}
-              >
-                In: {formatDateTime(row.admissionDate || row.checkInTime)}
-              </span>
-              {row.expectedCheckOutTime && (
-                <span
-                  style={{
-                    fontSize: '0.72rem',
-                    color: '#64748B'
-                  }}
-                >
-                  Exp Out: {new Date(row.expectedCheckOutTime).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
-                </span>
-              )}
-            </div>
-          ) : (
-            <span style={{ fontSize: '0.78rem', color: '#94A3B8', fontStyle: 'italic' }}>
-              None (Vacant & Ready)
-            </span>
-          )}
-        </div>
-      )
+            )}
+          </div>
+        );
+      }
     },
     {
       header: 'Bed Actions',
@@ -1800,6 +1812,7 @@ const BedManagement = () => {
               <thead>
                 <tr>
                   <th style={{ whiteSpace: 'nowrap' }}>Patient Name</th>
+                  <th style={{ whiteSpace: 'nowrap' }}>Attending Doctor</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Check-In Time</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Check-Out Time</th>
                   <th style={{ whiteSpace: 'nowrap' }}>Status</th>
@@ -1816,6 +1829,13 @@ const BedManagement = () => {
                         <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>
                           {h.patientPhone}
                         </div>
+                      )}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem', fontWeight: 600, color: '#0F766E' }}>
+                      {formatDoctorLabel(h.doctorName || h.attendingDoctor?.name) ? (
+                        <span>🩺 {formatDoctorLabel(h.doctorName || h.attendingDoctor?.name)}</span>
+                      ) : (
+                        <span style={{ color: '#94A3B8', fontWeight: 500 }}>Unassigned</span>
                       )}
                     </td>
                     <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem', color: '#334155' }}>

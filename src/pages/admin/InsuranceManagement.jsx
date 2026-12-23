@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { insuranceService, patientService } from '../../services/api';
+import { insuranceService, patientService, billingService } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
@@ -21,10 +21,16 @@ const InsuranceManagement = () => {
   const [approveClaim, setApproveClaim] = useState(null);
   const [approveForm, setApproveForm] = useState({ approvedAmount: '', remarks: '' });
   const [approving, setApproving] = useState(false);
+  const [settleClaimTarget, setSettleClaimTarget] = useState(null);
+  const [settleInvoiceId, setSettleInvoiceId] = useState('');
+  const [viewingClaim, setViewingClaim] = useState(null);
+  const [patientInvoices, setPatientInvoices] = useState([]);
+  const [loadingPatientInvoices, setLoadingPatientInvoices] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
     patientId: '',
+    invoiceId: '',
     providerName: '',
     tpaName: '',
     policyNumber: '',
@@ -52,6 +58,38 @@ const InsuranceManagement = () => {
     fetchData();
   }, [statusFilter]);
 
+  const loadInvoicesForPatient = async (patientId) => {
+    setPatientInvoices([]);
+    if (!patientId) return;
+    try {
+      setLoadingPatientInvoices(true);
+      const res = await billingService.getInvoices({ patientId, limit: 50 });
+      const eligible = (res.data?.invoices || []).filter(
+        (inv) => inv.status !== 'Refunded' && Math.max(0, Number(inv.amount || 0) - Number(inv.paidAmount || 0)) > 0
+      );
+      setPatientInvoices(eligible);
+    } catch {
+      setPatientInvoices([]);
+    } finally {
+      setLoadingPatientInvoices(false);
+    }
+  };
+
+  const handleSelectClaimPatient = (patientId) => {
+    setForm((prev) => ({ ...prev, patientId, invoiceId: '' }));
+    loadInvoicesForPatient(patientId);
+  };
+
+  const handleSelectClaimInvoice = (invoiceId) => {
+    const selectedInv = patientInvoices.find((inv) => inv._id === invoiceId);
+    const due = selectedInv ? Math.max(0, Number(selectedInv.amount || 0) - Number(selectedInv.paidAmount || 0)) : 0;
+    setForm((prev) => ({
+      ...prev,
+      invoiceId,
+      claimAmount: selectedInv && due > 0 ? String(due) : ''
+    }));
+  };
+
   const handleCreate = async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -73,7 +111,8 @@ const InsuranceManagement = () => {
       await insuranceService.createClaim(form);
       toast.success('Insurance claim submitted.');
       setIsAddOpen(false);
-      setForm({ patientId: '', providerName: '', tpaName: '', policyNumber: '', claimType: 'Cashless', claimAmount: '' });
+      setPatientInvoices([]);
+      setForm({ patientId: '', invoiceId: '', providerName: '', tpaName: '', policyNumber: '', claimType: 'Cashless', claimAmount: '' });
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to submit claim.');
@@ -82,16 +121,49 @@ const InsuranceManagement = () => {
     }
   };
 
-  const handleStatusUpdate = async (id, status, claimAmount) => {
+  const handleStatusUpdate = async (id, status, claimAmount, invoiceId) => {
     try {
-      await insuranceService.updateClaim(id, {
+      const res = await insuranceService.updateClaim(id, {
         status,
-        approvedAmount: status === 'Settled' ? claimAmount : 0
+        approvedAmount: status === 'Settled' ? claimAmount : 0,
+        ...(invoiceId !== undefined ? { invoiceId } : {})
       });
-      toast.success(`Claim marked as ${status}.`);
+      toast.success(res.data?.message || `Claim marked as ${status}.`);
       fetchData();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update claim.');
+    }
+  };
+
+  const openSettleModal = (claim) => {
+    if (claim.invoice?._id || claim.invoice) {
+      handleStatusUpdate(claim._id, 'Settled', claim.approvedAmount || claim.claimAmount);
+      return;
+    }
+    setSettleClaimTarget(claim);
+    setSettleInvoiceId('');
+    const patId = claim.patient?._id || claim.patient;
+    loadInvoicesForPatient(patId);
+  };
+
+  const handleConfirmSettle = async (e) => {
+    e.preventDefault();
+    if (!settleClaimTarget || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await insuranceService.updateClaim(settleClaimTarget._id, {
+        status: 'Settled',
+        approvedAmount: settleClaimTarget.approvedAmount || settleClaimTarget.claimAmount,
+        ...(settleInvoiceId ? { invoiceId: settleInvoiceId } : {})
+      });
+      toast.success(res.data?.message || 'Claim settled.');
+      setSettleClaimTarget(null);
+      setSettleInvoiceId('');
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to settle claim.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -157,12 +229,28 @@ const InsuranceManagement = () => {
     },
     { header: 'Claimed', render: (c) => <strong>₹{c.claimAmount?.toLocaleString('en-IN')}</strong> },
     { header: 'Approved', render: (c) => <span className="text-success fw-bold">₹{c.approvedAmount?.toLocaleString('en-IN')}</span> },
+    {
+      header: 'Linked Invoice',
+      render: (c) => {
+        const invNo = c.invoiceNumber || c.invoice?.invoiceNumber;
+        if (!invNo) return <span style={{ fontSize: '0.78rem', color: '#94A3B8' }}>Not Linked</span>;
+        return (
+          <div>
+            <div style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.8rem', color: '#0369A1' }}>{invNo}</div>
+            {c.settledWithBilling && (
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#059669' }}>Credited to Bill</span>
+            )}
+          </div>
+        );
+      }
+    },
     { header: 'Status', render: (c) => <StatusBadge status={c.status} /> },
     {
       header: 'Actions',
       align: 'right',
       render: (c) => (
         <div className="d-flex align-items-center justify-content-end gap-1" style={{ whiteSpace: 'nowrap' }}>
+          <ActionBtn variant="view" label="View" size="sm" onClick={() => setViewingClaim(c)} />
           {c.status === 'Submitted' && (
             <>
               <button className="btn btn-sm btn-secondary" onClick={() => handleStatusUpdate(c._id, 'Under Review', c.claimAmount)}>
@@ -187,7 +275,7 @@ const InsuranceManagement = () => {
             </>
           )}
           {c.status === 'Approved' && (
-            <button className="btn btn-sm btn-primary" onClick={() => handleStatusUpdate(c._id, 'Settled', c.approvedAmount || c.claimAmount)}>
+            <button className="btn btn-sm btn-primary" onClick={() => openSettleModal(c)}>
               Settle
             </button>
           )}
@@ -237,11 +325,38 @@ const InsuranceManagement = () => {
           <div className="row g-3">
             <div className="col-12">
               <label className="form-label-custom">Patient *</label>
-              <SearchableSelect required value={form.patientId} onChange={(e) => setForm({ ...form, patientId: e.target.value })}
+              <SearchableSelect required value={form.patientId} onChange={(e) => handleSelectClaimPatient(e.target.value)}
                 placeholder="Select patient"
                 options={patients.map((p) => ({ value: p.user?._id, label: p.user?.name })).filter((o) => o.value)}
                 getOptionValue={(o) => o.value} getOptionLabel={(o) => o.label} emptyText="No patient found" />
             </div>
+            {form.patientId && (
+              <div className="col-12">
+                <label className="form-label-custom">Link Hospital Invoice (Optional — auto-fills claim & settles bill)</label>
+                <select
+                  className="form-select-custom"
+                  value={form.invoiceId}
+                  onChange={(e) => handleSelectClaimInvoice(e.target.value)}
+                  disabled={loadingPatientInvoices}
+                >
+                  <option value="">
+                    {loadingPatientInvoices
+                      ? 'Loading patient invoices...'
+                      : patientInvoices.length === 0
+                        ? '-- No Hospital Invoices Found (Enter Amount Manually) --'
+                        : '-- Select Invoice to Link (Optional) --'}
+                  </option>
+                  {patientInvoices.map((inv) => {
+                    const due = Math.max(0, Number(inv.amount || 0) - Number(inv.paidAmount || 0));
+                    return (
+                      <option key={inv._id} value={inv._id}>
+                        {inv.invoiceNumber} • {inv.category} • Total ₹{inv.amount} (Due: ₹{due} • {inv.status})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
             <div className="col-md-6">
               <label className="form-label-custom">Insurance Provider *</label>
               <input type="text" required placeholder="e.g. Star Health, HDFC Ergo" className="form-control-custom" value={form.providerName} onChange={(e) => setForm({ ...form, providerName: e.target.value })} />
@@ -323,6 +438,147 @@ const InsuranceManagement = () => {
             </button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={!!settleClaimTarget}
+        onClose={() => setSettleClaimTarget(null)}
+        title={`Settle Claim & Sync to Billing • ${settleClaimTarget?.claimNumber || ''}`}
+        maxWidth="520px"
+      >
+        {settleClaimTarget && (
+          <form onSubmit={handleConfirmSettle}>
+            <div className="mb-3 p-2.5 rounded-2" style={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: '0.82rem' }}>
+              <div><strong>Patient:</strong> {settleClaimTarget.patient?.name || 'Patient'}</div>
+              <div><strong>Approved Payout:</strong> ₹{Number(settleClaimTarget.approvedAmount || settleClaimTarget.claimAmount).toLocaleString('en-IN')}</div>
+            </div>
+            <div className="mb-3">
+              <label className="form-label-custom">Credit Settlement to Patient Invoice (Optional)</label>
+              <select
+                className="form-select-custom"
+                value={settleInvoiceId}
+                onChange={(e) => setSettleInvoiceId(e.target.value)}
+                disabled={loadingPatientInvoices}
+              >
+                <option value="">
+                  {loadingPatientInvoices
+                    ? 'Loading invoices...'
+                    : '-- Settle Claim Without Linking Invoice --'}
+                </option>
+                {patientInvoices
+                  .filter((inv) => inv.paidAmount < inv.amount)
+                  .map((inv) => {
+                    const due = Math.max(0, Number(inv.amount || 0) - Number(inv.paidAmount || 0));
+                    return (
+                      <option key={inv._id} value={inv._id}>
+                        {inv.invoiceNumber} • {inv.category} • Due: ₹{due} / ₹{inv.amount}
+                      </option>
+                    );
+                  })}
+              </select>
+              <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '4px' }}>
+                Selecting an invoice automatically records an Insurance payment & Income ledger entry.
+              </div>
+            </div>
+            <div className="d-flex justify-content-end gap-2 mt-4">
+              <button type="button" disabled={submitting} onClick={() => setSettleClaimTarget(null)} className="btn-secondary-custom">Cancel</button>
+              <button type="submit" disabled={submitting} className="btn-primary-custom">
+                {submitting ? 'Settling...' : 'Confirm Settlement'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(viewingClaim)}
+        onClose={() => setViewingClaim(null)}
+        title={`Insurance Claim Details • ${viewingClaim?.claimNumber || ''}`}
+        maxWidth="560px"
+      >
+        {viewingClaim && (
+          <div className="d-flex flex-column gap-3">
+            <div className="row g-3 p-3 rounded-2" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+              <div className="col-8">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Patient</div>
+                <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0F172A' }}>{viewingClaim.patient?.name || 'Patient'}</div>
+                {viewingClaim.patient?.phone && (
+                  <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{viewingClaim.patient.phone}</div>
+                )}
+              </div>
+              <div className="col-4 text-end">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase', marginBottom: '2px' }}>Status</div>
+                <StatusBadge status={viewingClaim.status} />
+              </div>
+
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Insurance Provider</div>
+                <div style={{ fontWeight: 700 }}>{viewingClaim.providerName}</div>
+                {viewingClaim.tpaName && <div style={{ fontSize: '0.76rem', color: '#64748B' }}>TPA: {viewingClaim.tpaName}</div>}
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Policy # & Type</div>
+                <div style={{ fontWeight: 700, fontFamily: 'monospace' }}>{viewingClaim.policyNumber}</div>
+                <div style={{ fontSize: '0.76rem', color: '#64748B' }}>{viewingClaim.claimType}</div>
+              </div>
+
+              <div className="col-4">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Claimed Amount</div>
+                <div style={{ fontWeight: 800, color: '#0F172A' }}>₹{Number(viewingClaim.claimAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="col-4">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Approved Amount</div>
+                <div style={{ fontWeight: 800, color: '#059669' }}>₹{Number(viewingClaim.approvedAmount || 0).toLocaleString('en-IN')}</div>
+              </div>
+              <div className="col-4">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Difference / Co-Pay</div>
+                <div style={{ fontWeight: 700, color: '#475569' }}>
+                  ₹{Math.max(0, Number(viewingClaim.claimAmount || 0) - Number(viewingClaim.approvedAmount || 0)).toLocaleString('en-IN')}
+                </div>
+              </div>
+
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Linked Invoice</div>
+                {viewingClaim.invoiceNumber || viewingClaim.invoice?.invoiceNumber ? (
+                  <div>
+                    <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0369A1' }}>
+                      {viewingClaim.invoiceNumber || viewingClaim.invoice?.invoiceNumber}
+                    </div>
+                    <div style={{ fontSize: '0.74rem', color: viewingClaim.settledWithBilling ? '#059669' : '#D97706', fontWeight: 600 }}>
+                      {viewingClaim.settledWithBilling ? 'Credited to Hospital Bill' : 'Linked (Pending Settlement)'}
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '0.82rem', color: '#64748B' }}>Not Linked</div>
+                )}
+              </div>
+              <div className="col-6">
+                <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>Submitted / Settled</div>
+                <div style={{ fontSize: '0.8rem', color: '#334155' }}>
+                  Submitted: {viewingClaim.createdAt ? new Date(viewingClaim.createdAt).toLocaleDateString('en-IN') : '—'}
+                </div>
+                {viewingClaim.settledAt && (
+                  <div style={{ fontSize: '0.76rem', color: '#059669', fontWeight: 600 }}>
+                    Settled: {new Date(viewingClaim.settledAt).toLocaleDateString('en-IN')}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {viewingClaim.remarks && (
+              <div>
+                <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>TPA / Approval Remarks</div>
+                <div className="p-2 rounded-2 mt-1" style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.84rem' }}>
+                  {viewingClaim.remarks}
+                </div>
+              </div>
+            )}
+
+            <div className="d-flex justify-content-end">
+              <button type="button" onClick={() => setViewingClaim(null)} className="btn-secondary-custom">Close</button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

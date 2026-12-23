@@ -27,7 +27,11 @@ const DashboardLayout = () => {
 
       {/* Main Content Area (Independent scroll container) */}
       <div className="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
-        <Topbar toggleMobile={() => setMobileOpen(!mobileOpen)} />
+        <Topbar
+          toggleMobile={() => setMobileOpen(!mobileOpen)}
+          collapsed={collapsed}
+          toggleCollapsed={() => setCollapsed(!collapsed)}
+        />
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 min-w-0 max-w-full">
           <Outlet />
         </main>

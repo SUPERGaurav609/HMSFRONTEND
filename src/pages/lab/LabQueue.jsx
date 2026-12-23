@@ -8,6 +8,7 @@ import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoCheckmarkOutline,
   IoFlaskOutline,
@@ -608,10 +609,7 @@ const LabQueue = () => {
         maxWidth="680px"
       >
         {detailLoading ? (
-          <div className="text-center py-4">
-            <div className="spinner-border spinner-border-sm text-primary me-2"></div>
-            Loading request custody timeline...
-          </div>
+          <InlineListSkeleton rows={4} />
         ) : detailReq ? (
           <div>
             {/* Header Summary */}

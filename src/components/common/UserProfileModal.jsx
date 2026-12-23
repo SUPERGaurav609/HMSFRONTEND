@@ -4,6 +4,7 @@ import StatusBadge from './StatusBadge';
 import LoadingSpinner from './LoadingSpinner';
 import { useToast } from '../../context/ToastContext';
 import { userService } from '../../services/api';
+import { resolveAssetUrl } from '../../utils/fileUrl';
 import {
   IoPersonOutline,
   IoMailOutline,
@@ -99,7 +100,7 @@ const UserProfileModal = ({ isOpen, onClose, userId, onResetPasswordClick }) => 
               >
                 {user.avatar ? (
                   <img
-                    src={user.avatar}
+                    src={resolveAssetUrl(user.avatar)}
                     alt={user.name}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />

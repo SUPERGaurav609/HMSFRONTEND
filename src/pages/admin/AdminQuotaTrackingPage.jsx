@@ -22,6 +22,7 @@ const resourceLabels = {
   doctors: { label: 'Doctors', icon: MdLocalHospital, color: '#10B981' },
   staffs: { label: 'Staff & Lab Accounts', icon: MdPeople, color: '#0EA5E9' },
   drivers: { label: 'Drivers', icon: MdDirectionsCar, color: '#0284C7' },
+  ambulances: { label: 'Ambulances', icon: MdDirectionsCar, color: '#EF4444' },
   beds: { label: 'Hospital Beds', icon: MdHotel, color: '#F59E0B' },
   departments: { label: 'Clinical Departments', icon: MdDomain, color: '#6366F1' },
   labs: { label: 'Lab Test Catalog', icon: MdBiotech, color: '#EC4899' }

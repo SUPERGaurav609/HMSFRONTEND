@@ -7,6 +7,7 @@ import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoAddOutline,
   IoTrashOutline,
@@ -314,10 +315,7 @@ const LabResultEntry = () => {
             </div>
 
             {loading ? (
-              <div className="text-center py-4">
-                <div className="spinner-border spinner-border-sm text-primary me-2"></div>
-                Loading work orders...
-              </div>
+              <InlineListSkeleton rows={4} />
             ) : requests.length === 0 ? (
               <div className="text-center py-4 text-secondary" style={{ fontSize: '0.85rem' }}>
                 No specimen orders ready for results entry.

@@ -6,6 +6,7 @@ import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoDocumentTextOutline,
   IoMedkitOutline,
@@ -194,10 +195,9 @@ const PatientMedicalRecords = () => {
       </GlassCard>
 
       {loading ? (
-        <div className="p-5 text-center">
-          <div className="spinner-border text-primary" role="status" />
-          <p className="mt-2 text-secondary" style={{ fontSize: '0.88rem' }}>Accessing electronic medical vault...</p>
-        </div>
+        <GlassCard className="p-4">
+          <InlineListSkeleton rows={5} />
+        </GlassCard>
       ) : activeTab === 'records' ? (
         <div className="d-flex flex-column gap-3">
           {filteredRecords.length === 0 ? (
@@ -466,7 +466,7 @@ const PatientMedicalRecords = () => {
               ))
           )}
         </div>
-      ) : (
+      ) : activeTab === 'documents' ? (
         <div className="d-flex flex-column gap-3">
           {documents.length === 0 ? (
             <GlassCard className="p-5 text-center text-secondary">
@@ -509,7 +509,7 @@ const PatientMedicalRecords = () => {
               ))
           )}
         </div>
-      )}
+      ) : null}
 
       {/* Dedicated Printable Pharmacy Prescription Modal */}
       {selectedPrintRx && (

@@ -5,6 +5,7 @@ import { doctorService, appointmentService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatCard from '../../components/common/StatCard';
+import { PageSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import { AreaChartCard, DonutChartCard, BarChartCard } from '../../components/common/DashboardCharts';
 import ActionBtn from '../../components/common/ActionButtons';
@@ -113,12 +114,7 @@ const DoctorDashboard = () => {
 
       {/* Loading Skeleton / State */}
       {loading ? (
-        <div className="p-5 text-center">
-          <div className="spinner-border text-primary mb-3" role="status"></div>
-          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Synchronizing authorized clinical records and live appointment queue...
-          </div>
-        </div>
+        <PageSkeleton label="Loading doctor dashboard" />
       ) : (
         <>
           {/* Top Real Metrics Grid */}

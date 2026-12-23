@@ -6,6 +6,7 @@ import { patientService, appointmentService, labService } from '../../services/a
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatCard from '../../components/common/StatCard';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import { AreaChartCard, DonutChartCard, BarChartCard } from '../../components/common/DashboardCharts';
 import ActionBtn from '../../components/common/ActionButtons';
@@ -553,9 +554,8 @@ const PatientDashboard = () => {
         </div>
 
         {loading ? (
-          <GlassCard className="text-center py-4 text-secondary" style={{ fontSize: '0.88rem' }}>
-            <div className="spinner-border text-primary spinner-border-sm me-2" role="status" />
-            Loading assigned doctor information...
+          <GlassCard className="p-3">
+            <InlineListSkeleton rows={3} />
           </GlassCard>
         ) : assignedDoctors.length === 0 ? (
           <GlassCard className="p-4 text-center">

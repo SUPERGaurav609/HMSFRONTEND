@@ -8,6 +8,7 @@ import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
 import Modal from '../../components/common/Modal';
 import StatusBadge from '../../components/common/StatusBadge';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   MdPeople,
   MdSearch,
@@ -380,12 +381,7 @@ const DoctorPatients = () => {
         maxWidth="820px"
       >
         {loadingDetails ? (
-          <div className="p-5 text-center">
-            <div className="spinner-border text-primary mb-3" role="status"></div>
-            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-              Retrieving authorized electronic medical records and clinical history...
-            </div>
-          </div>
+          <InlineListSkeleton rows={5} />
         ) : patientDetails ? (
           <div>
             {/* Demographics & Clinical Summary Banner */}

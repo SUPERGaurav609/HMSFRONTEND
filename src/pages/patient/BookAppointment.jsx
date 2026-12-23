@@ -6,6 +6,7 @@ import { doctorService, appointmentService } from '../../services/api';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import StatusBadge from '../../components/common/StatusBadge';
+import { CardsGridSkeleton, InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   MdSearch,
   MdLocationOn,
@@ -372,10 +373,7 @@ const BookAppointment = () => {
 
               {/* Doctors Grid */}
               {doctorsLoading ? (
-                <div className="text-center py-5 text-secondary">
-                  <div className="spinner-border text-primary spinner-border-sm me-2" role="status" />
-                  Loading available physicians...
-                </div>
+                <CardsGridSkeleton count={6} colClass="col-12 col-md-6" />
               ) : filteredDoctors.length === 0 ? (
                 <div className="text-center py-5">
                   <IoMedkitOutline size={48} style={{ color: 'var(--text-muted)', marginBottom: '0.5rem' }} />
@@ -630,12 +628,7 @@ const BookAppointment = () => {
 
               {/* Backend Slots View */}
               {slotsLoading ? (
-                <div className="text-center py-4">
-                  <div className="spinner-border text-primary spinner-border-sm me-2" role="status" />
-                  <span style={{ fontSize: '0.82rem', color: '#64748B' }}>
-                    Verifying clinic schedule and conflict-free slots...
-                  </span>
-                </div>
+                <InlineListSkeleton rows={2} />
               ) : slotsData?.isAvailableDay === false ? (
                 <div className="alert alert-warning d-flex align-items-center gap-2 p-2.5 mb-3" style={{ fontSize: '0.8rem' }}>
                   <IoWarningOutline size={20} className="flex-shrink-0" />

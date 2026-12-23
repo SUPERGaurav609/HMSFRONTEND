@@ -2,8 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { authService, userService } from '../../services/api';
+import { resolveAssetUrl } from '../../utils/fileUrl';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
+import { ProfileSkeleton } from '../../components/common/SkeletonLoader';
 import {
   MdPerson,
   MdEmail,
@@ -241,12 +243,7 @@ const AdminProfilePage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="p-5 text-center">
-        <div className="spinner-border text-primary mb-3" role="status"></div>
-        <div style={{ color: 'var(--text-secondary)' }}>Loading administrator account profile...</div>
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
 
   return (
@@ -283,7 +280,7 @@ const AdminProfilePage = () => {
                 >
                   {formData.avatar ? (
                     <img
-                      src={formData.avatar}
+                      src={resolveAssetUrl(formData.avatar)}
                       alt={formData.name || 'Admin'}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
 import { userService } from '../../services/api';
+import { resolveAssetUrl } from '../../utils/fileUrl';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
@@ -72,7 +73,8 @@ const SuperAdminAdminManagement = () => {
     maxBeds: '',
     maxDepartments: '',
     maxLabs: '',
-    maxDrivers: ''
+    maxDrivers: '',
+    maxAmbulances: ''
   };
 
   const defaultPermissions = {
@@ -84,7 +86,8 @@ const SuperAdminAdminManagement = () => {
     canManagePatients: false,
     canManageAppointments: false,
     canManageSettings: false,
-    canManageDrivers: false
+    canManageDrivers: false,
+    canManageAmbulances: false
   };
 
   // Form state
@@ -165,7 +168,8 @@ const SuperAdminAdminManagement = () => {
           maxBeds: Number(formData.quotas.maxBeds) || 100,
           maxDepartments: Number(formData.quotas.maxDepartments) || 20,
           maxLabs: Number(formData.quotas.maxLabs) || 50,
-          maxDrivers: formData.quotas.maxDrivers !== '' ? Number(formData.quotas.maxDrivers) : 5
+          maxDrivers: formData.quotas.maxDrivers !== '' ? Number(formData.quotas.maxDrivers) : 5,
+          maxAmbulances: formData.quotas.maxAmbulances !== '' ? Number(formData.quotas.maxAmbulances) : 5
         },
         permissions: formData.permissions
       };
@@ -216,7 +220,8 @@ const SuperAdminAdminManagement = () => {
           maxBeds: Number(formData.quotas.maxBeds) || 100,
           maxDepartments: Number(formData.quotas.maxDepartments) || 20,
           maxLabs: Number(formData.quotas.maxLabs) || 50,
-          maxDrivers: formData.quotas.maxDrivers !== '' ? Number(formData.quotas.maxDrivers) : 5
+          maxDrivers: formData.quotas.maxDrivers !== '' ? Number(formData.quotas.maxDrivers) : 5,
+          maxAmbulances: formData.quotas.maxAmbulances !== '' ? Number(formData.quotas.maxAmbulances) : 5
         },
         permissions: formData.permissions
       });
@@ -300,7 +305,7 @@ const SuperAdminAdminManagement = () => {
           >
             {row?.avatar ? (
               <img
-                src={row.avatar}
+                src={resolveAssetUrl(row.avatar)}
                 alt={row.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
@@ -326,7 +331,7 @@ const SuperAdminAdminManagement = () => {
         return (
           <div style={{ fontSize: '0.78rem', color: '#334155', lineHeight: 1.4, whiteSpace: 'nowrap' }}>
             <div>🩺 Doctors: <b>{q.maxDoctors}</b> • 🛏️ Beds: <b>{q.maxBeds}</b></div>
-            <div style={{ color: '#64748B' }}>🏥 Depts: <b>{q.maxDepartments}</b> • 🔬 Labs: <b>{q.maxLabs}</b> • 🚑 Drivers: <b>{q.maxDrivers ?? 5}</b></div>
+            <div style={{ color: '#64748B' }}>🏥 Depts: <b>{q.maxDepartments}</b> • 🔬 Labs: <b>{q.maxLabs}</b> • 🚑 Drivers: <b>{q.maxDrivers ?? 5}</b> • 🚨 Amb: <b>{q.maxAmbulances ?? 5}</b></div>
           </div>
         );
       }
@@ -355,7 +360,7 @@ const SuperAdminAdminManagement = () => {
               fontSize: '0.74rem',
               fontWeight: 700,
               padding: '0.2rem 0.6rem',
-              borderRadius: '6px',
+              borderRadius: '5px',
               backgroundColor: '#FFE4E6',
               color: '#BE123C',
               border: '1px solid #FECDD3',
@@ -392,7 +397,7 @@ const SuperAdminAdminManagement = () => {
               padding: '0.24rem 0.55rem',
               fontSize: '0.74rem',
               fontWeight: 700,
-              borderRadius: '6px',
+              borderRadius: '5px',
               backgroundColor: '#0D9488',
               color: '#FFFFFF',
               border: 'none',
@@ -411,7 +416,7 @@ const SuperAdminAdminManagement = () => {
               padding: '0.24rem 0.55rem',
               fontSize: '0.74rem',
               fontWeight: 700,
-              borderRadius: '6px',
+              borderRadius: '5px',
               backgroundColor: row?.status === 'blocked' ? '#16A34A' : '#E11D48',
               color: '#FFFFFF',
               border: 'none',
@@ -460,7 +465,7 @@ const SuperAdminAdminManagement = () => {
   ];
 
   return (
-    <div>
+    <div className="superadmin-admins-page">
       <PageHeader
         title="Hospital Administrator Management"
         subtitle="Provision, supervise, allocate quotas, track live consumption, and enforce governance over Hospital Administrators."
@@ -740,6 +745,22 @@ const SuperAdminAdminManagement = () => {
                   className="form-control-custom py-1"
                 />
               </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Ambulances</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxAmbulances}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxAmbulances: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
             </div>
           </div>
 
@@ -890,6 +911,22 @@ const SuperAdminAdminManagement = () => {
                     }
                   />
                   <span>Can Add Drivers</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageAmbulances}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageAmbulances: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Manage Ambulance Fleet</span>
                 </label>
               </div>
             </div>
@@ -1064,6 +1101,22 @@ const SuperAdminAdminManagement = () => {
                   className="form-control-custom py-1"
                 />
               </div>
+
+              <div className="col-6 col-md-4">
+                <label style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Max Ambulances</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.quotas.maxAmbulances}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      quotas: { ...formData.quotas, maxAmbulances: e.target.value }
+                    })
+                  }
+                  className="form-control-custom py-1"
+                />
+              </div>
             </div>
           </div>
 
@@ -1214,6 +1267,22 @@ const SuperAdminAdminManagement = () => {
                     }
                   />
                   <span>Can Add Drivers</span>
+                </label>
+              </div>
+
+              <div className="col-6">
+                <label className="d-flex align-items-center gap-2" style={{ fontSize: '0.8rem', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={formData.permissions.canManageAmbulances}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        permissions: { ...formData.permissions, canManageAmbulances: e.target.checked }
+                      })
+                    }
+                  />
+                  <span>Can Manage Ambulance Fleet</span>
                 </label>
               </div>
             </div>

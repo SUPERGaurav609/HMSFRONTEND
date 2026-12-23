@@ -20,8 +20,8 @@ const StatusBadge = ({ status, className = '', style = {} }) => {
     color: '#64748B'
   };
 
-  // Rose / Red (Admitted, Cancelled, Rejected, Inactive, Critical, Abnormal, etc.)
-  if (['admitted', 'cancelled', 'rejected', 'inactive', 'critical', 'abnormal', 'high', 'low', 'stat', 'failed'].includes(normalized)) {
+  // Rose / Red (Admitted, Cancelled, Rejected, Inactive, Critical, Abnormal, Expired, Discarded, etc.)
+  if (['admitted', 'cancelled', 'rejected', 'inactive', 'critical', 'abnormal', 'high', 'low', 'stat', 'failed', 'expired', 'discarded', 'out of stock', 'write-off'].includes(normalized)) {
     badgeClass = 'badge-status-danger';
     config = {
       bg: '#FFF1F2',
@@ -30,7 +30,7 @@ const StatusBadge = ({ status, className = '', style = {} }) => {
     };
   }
   // Green / Mint (Discharged, Completed, Confirmed, Active, Normal, Published, Reviewed, Available)
-  else if (['discharged', 'completed', 'confirmed', 'active', 'normal', 'published', 'reviewed', 'available', 'success'].includes(normalized)) {
+  else if (['discharged', 'completed', 'confirmed', 'active', 'normal', 'published', 'reviewed', 'available', 'success', 'in stock', 'stock in', 'settled'].includes(normalized)) {
     badgeClass = 'badge-status-success';
     config = {
       bg: '#ECFDF5',
@@ -38,8 +38,8 @@ const StatusBadge = ({ status, className = '', style = {} }) => {
       color: '#059669'
     };
   }
-  // Blue / Sky (Under Treatment, In Progress, Accepted, Scheduled, Processing)
-  else if (['under treatment', 'accepted', 'in progress', 'scheduled', 'processing', 'ongoing'].includes(normalized)) {
+  // Blue / Sky (Under Treatment, In Progress, Accepted, Scheduled, Processing, Issued)
+  else if (['under treatment', 'accepted', 'in progress', 'scheduled', 'processing', 'ongoing', 'issued', 'stock out', 'under review', 'approved'].includes(normalized)) {
     badgeClass = 'badge-status-info';
     config = {
       bg: '#EFF6FF',
@@ -47,8 +47,8 @@ const StatusBadge = ({ status, className = '', style = {} }) => {
       color: '#2563EB'
     };
   }
-  // Amber / Warm (Pending, Requested, Sample Collected, Waiting, Urgent)
-  else if (['pending', 'requested', 'sample collected', 'waiting', 'urgent'].includes(normalized)) {
+  // Amber / Warm (Pending, Requested, Sample Collected, Waiting, Urgent, Reserved)
+  else if (['pending', 'requested', 'sample collected', 'waiting', 'urgent', 'reserved', 'low stock', 'adjustment', 'submitted'].includes(normalized)) {
     badgeClass = 'badge-status-warning';
     config = {
       bg: '#FFFBEB',

@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import PageHeader from '../../components/common/PageHeader';
 import GlassCard from '../../components/common/GlassCard';
 import DataTable from '../../components/common/DataTable';
+import { CardsGridSkeleton, InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import ActionBtn from '../../components/common/ActionButtons';
@@ -468,10 +469,7 @@ const PatientManagement = () => {
             emptyMessage="No registered patients matching query."
           />
         ) : loading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status"></div>
-            <div className="text-secondary mt-2" style={{ fontSize: '0.86rem' }}>Loading patient directory...</div>
-          </div>
+          <CardsGridSkeleton count={6} />
         ) : patients.length === 0 ? (
           <div className="text-center py-5 text-secondary" style={{ fontSize: '0.9rem' }}>
             No registered patients matching query.
@@ -816,10 +814,7 @@ const PatientManagement = () => {
           maxWidth="700px"
         >
           {historyLoading ? (
-            <div className="text-center py-4">
-              <div className="spinner-border spinner-border-sm text-primary me-2"></div>
-              Loading patient chart...
-            </div>
+            <InlineListSkeleton rows={4} />
           ) : (
             <div>
               {/* Patient Basic Demographics Card */}

@@ -9,6 +9,7 @@ import DataTable from '../../components/common/DataTable';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
 import SearchableSelect from '../../components/common/SearchableSelect';
+import { InlineListSkeleton } from '../../components/common/SkeletonLoader';
 import {
   IoAddOutline,
   IoFlaskOutline,
@@ -446,10 +447,7 @@ const DoctorLabRequests = () => {
         }
       >
         {resultLoading ? (
-          <div className="text-center py-4">
-            <div className="spinner-border spinner-border-sm text-primary me-2"></div>
-            Loading certified report...
-          </div>
+          <InlineListSkeleton rows={4} />
         ) : viewResult ? (
           <div>
             <div className="p-3 mb-3 rounded" style={{ backgroundColor: 'var(--light-blue)', border: '1px solid #bfdbfe' }}>
